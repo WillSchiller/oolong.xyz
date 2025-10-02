@@ -1,0 +1,37 @@
+:root {
+  --oolong-teal: #00DECD;
+  --oolong-pink: #FDB8B8;
+  --oolong-porcelain: #FEFDF2;
+  --oolong-cream: #FEEFCD;
+
+  --font-primary: 'Inter', sans-serif;
+  --font-secondary: 'Sawarabi Gothic', sans-serif;
+
+  --color-text-dark: #101010;
+  --color-text-light: #666666;
+  
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-2xl: 48px;
+  --spacing-3xl: 64px;
+  
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  
+  --transition-fast: 150ms ease;
+  --transition-normal: 200ms ease;
+  
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  
+  --header-height: 64px;
+  
+  --breakpoint-mobile: 360px;
+  --breakpoint-tablet: 768px;
+  --breakpoint-desktop: 1024px;
+  --breakpoint-wide: 1440px;
+}

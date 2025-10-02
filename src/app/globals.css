@@ -1,0 +1,10 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Sawarabi+Gothic:wght@400&display=swap');
+@import "tailwindcss";
+
+:root {
+  --oolong-teal: #00DECD;
+  --oolong-pink: #FDB8B8;
+  --oolong-porcelain: #FEFDF2;
+  --oolong-cream: #FEEFCD;
+}
