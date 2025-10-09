@@ -37,7 +37,7 @@ export default function ShelfPage() {
         case "tvl":
           return b.tvl_usd - a.tvl_usd;
         case "risk":
-          const riskOrder = { L: 0, M: 1, H: 2 };
+          const riskOrder: Record<string, number> = { L: 0, M: 1, H: 2 };
           return riskOrder[a.risk_tier] - riskOrder[b.risk_tier];
         case "name":
           return a.name.localeCompare(b.name);
@@ -59,7 +59,7 @@ export default function ShelfPage() {
     return `$${num.toFixed(0)}`;
   };
 
-  const riskColors = {
+  const riskColors: Record<string, string> = {
     L: "bg-green-100 text-green-800",
     M: "bg-yellow-100 text-yellow-800",
     H: "bg-red-100 text-red-800",
