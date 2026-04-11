@@ -6,9 +6,10 @@ interface WaitlistFormProps {
   buttonText: string
   successText: string
   placeholder: string
+  locale?: string
 }
 
-export function WaitlistForm({ buttonText, successText, placeholder }: WaitlistFormProps) {
+export function WaitlistForm({ buttonText, successText, placeholder, locale = 'en' }: WaitlistFormProps) {
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle')
 
@@ -20,7 +21,7 @@ export function WaitlistForm({ buttonText, successText, placeholder }: WaitlistF
       const res = await fetch('/api/waitlist', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, locale }),
       })
       setStatus(res.ok ? 'done' : 'error')
     } catch {

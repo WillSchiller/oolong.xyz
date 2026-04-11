@@ -222,7 +222,7 @@ export default function ViPage() {
           <p className="text-black/60 mb-10 max-w-md mx-auto">
             Wafer map, phân tích, và phát hiện bất thường bằng AI.
           </p>
-          <WaitlistForm buttonText="Đăng ký" successText="Bạn đã trong danh sách. Chúng tôi sẽ liên hệ sớm." placeholder="email@example.com" />
+          <WaitlistForm buttonText="Đăng ký" successText="Bạn đã trong danh sách. Chúng tôi sẽ liên hệ sớm." placeholder="email@example.com" locale="vi" />
         </div>
       </section>
 
