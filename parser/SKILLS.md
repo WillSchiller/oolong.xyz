@@ -68,17 +68,47 @@ $ wc -l demo.csv
 1495 demo.csv
 ```
 
-## Feedback API
+## API Authentication (Wallet-Based)
 
-Send feedback or feature requests to the team:
+Programmatic API access requires a Base wallet with ≥0.0001 ETH. Works with Coinbase AgentKit, viem, ethers, or any wallet.
+
+### 1. Get a challenge
+
+```bash
+curl https://oolong.xyz/api/auth/challenge
+# Returns: {"message": "Sign this message...", "nonce": "abc123"}
+```
+
+### 2. Sign the message with your wallet and verify
+
+```bash
+curl -X POST https://oolong.xyz/api/auth/verify \
+  -H "Content-Type: application/json" \
+  -d '{"address": "0xYOUR_ADDRESS", "signature": "0xSIGNATURE", "nonce": "abc123"}'
+# Returns: {"key": "ool_xxxx"}
+```
+
+### 3. Use the API key
 
 ```bash
 curl -X POST https://oolong.xyz/api/feedback \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ool_xxxx" \
+  -d '{"feedback": "MPR support would help"}'
+```
+
+## Feedback API
+
+Send feedback or feature requests (requires API key for programmatic access):
+
+```bash
+curl -X POST https://oolong.xyz/api/feedback \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ool_xxxx" \
   -d '{"feedback": "your feedback here"}'
 ```
 
-Returns `{"ok": true}`. Feedback is emailed directly to the team.
+Returns `{"ok": true}`. Feedback is emailed directly to the team with your wallet address.
 
 ## Limitations
 
