@@ -1,15 +1,20 @@
 :root {
   --oolong-teal: #00DECD;
   --oolong-pink: #FDB8B8;
-  --oolong-porcelain: #FEFDF2;
+  --oolong-porcelain: #FAFAFA;
   --oolong-cream: #FEEFCD;
+  --oolong-purple: #E8D5FF;
+  --oolong-mint: #C5F5E3;
+  --oolong-peach: #FFE4B8;
+  --oolong-coral: #FFD4D4;
 
   --font-primary: 'Inter', sans-serif;
   --font-secondary: 'Sawarabi Gothic', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
 
   --color-text-dark: #101010;
   --color-text-light: #666666;
-  
+
   --spacing-xs: 4px;
   --spacing-sm: 8px;
   --spacing-md: 16px;
@@ -17,21 +22,45 @@
   --spacing-xl: 32px;
   --spacing-2xl: 48px;
   --spacing-3xl: 64px;
-  
+
   --radius-sm: 4px;
   --radius-md: 8px;
   --radius-lg: 12px;
-  
+
   --transition-fast: 150ms ease;
   --transition-normal: 200ms ease;
-  
+
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-  
+
   --header-height: 64px;
-  
+
   --breakpoint-mobile: 360px;
   --breakpoint-tablet: 768px;
   --breakpoint-desktop: 1024px;
   --breakpoint-wide: 1440px;
+
+  --bg-primary: #FAFAFA;
+  --bg-secondary: #FFFFFF;
+  --surface-card: #FFFFFF;
+  --surface-elevated: #FFFFFF;
+  --border-color: rgba(16, 16, 16, 0.1);
+  --text-primary: #101010;
+  --text-secondary: #666666;
+  --text-dark: #101010;
+}
+
+[data-theme="dark"] {
+  --bg-primary: #0A0A0A;
+  --bg-secondary: #1A1A1A;
+  --surface-card: #1F1F1F;
+  --surface-elevated: #2A2A2A;
+  --border-color: rgba(255, 255, 255, 0.1);
+  --text-primary: #FAFAFA;
+  --text-secondary: #A1A1A1;
+
+  --oolong-purple: #D4B8FF;
+  --oolong-mint: #A8F0D4;
+  --oolong-peach: #FFD699;
+  --oolong-coral: #FFC4C4;
 }

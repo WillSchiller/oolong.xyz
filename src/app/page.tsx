@@ -1,338 +1,212 @@
-"use client";
+'use client'
 
-import Link from "next/link";
-import { useState } from "react";
-import { Sun, Moon, RotateCcw, Settings, Wallet, ArrowRight, Menu, X } from "lucide-react";
+import Link from 'next/link'
+import { Shield, Code2, Lock, FileCode, ChevronDown, Globe, Database, FileSpreadsheet, BarChart3, Users, ClipboardCheck, Table2 } from 'lucide-react'
+import { DropZone } from '@/components/converter/DropZone'
+
+const dropLabels = {
+  dropTitle: 'Drop your STDF file here',
+  dropSubtitle: 'or click to browse',
+  formats: 'STDF V4  ·  .stdf  ·  .std  ·  .stdf.gz',
+  parsing: 'Parsing...',
+  recordsFound: 'records found',
+  downloadCsv: 'Download CSV',
+  dropAnother: 'Convert another',
+  feedbackTitle: 'What would make this more useful for you?',
+  feedbackSubtitle: 'This tool is 100% free. Your input helps us build what engineers actually need.',
+  feedbackPlaceholder: 'e.g. wafer maps, yield charts, ATDF support...',
+  feedbackDownload: 'Download CSV',
+  feedbackSkip: 'Skip',
+}
+
+const features = [
+  { icon: Code2, title: 'Client-Side WASM', desc: 'All parsing happens in WebAssembly inside your browser. No file data ever touches a server.' },
+  { icon: Shield, title: 'CSP Network Block', desc: 'Content Security Policy headers block ALL outbound requests. Browser-enforced, verifiable.' },
+  { icon: Lock, title: 'Open Source', desc: 'Full parser source on GitHub under MIT license. Read it, build it, self-host it.' },
+  { icon: FileCode, title: 'SRI Verified', desc: 'Subresource integrity hashes ensure the browser rejects any modified scripts.' },
+]
+
+const stats = [
+  { val: '0', label: 'Network requests' },
+  { val: '100%', label: 'Client-side' },
+  { val: 'WASM', label: 'Parsing engine' },
+  { val: 'MIT', label: 'Open source' },
+]
+
+const useCases = [
+  { text: 'Yield analysis in Excel or Google Sheets', icon: Table2 },
+  { text: 'Import into pandas, R, JMP, Minitab', icon: BarChart3 },
+  { text: 'Share readable results with your team', icon: Users },
+  { text: 'Quality audits and SPC documentation', icon: ClipboardCheck },
+]
+
+const faqs = [
+  { q: 'What STDF version?', a: 'V4 — covers 90%+ of modern ATE output including Advantest, Teradyne, and Cohu.' },
+  { q: 'Is my data private?', a: 'Yes. Zero network requests. CSP enforced. Check DevTools to verify yourself.' },
+  { q: 'STDF to Excel?', a: 'We output CSV which Excel opens natively. Just double-click.' },
+  { q: 'Compressed files?', a: '.stdf.gz supported. Auto-detected and decompressed.' },
+]
 
 export default function Home() {
-  const [isDarkMode, setIsDarkMode] = useState(true);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
-  const handleRowHover = (e: React.MouseEvent<HTMLTableRowElement>) => {
-    const row = e.currentTarget;
-    row.style.backgroundColor = '#FEEFCD';
-    const textElements = row.querySelectorAll('div, td');
-    textElements.forEach(el => {
-      if (el instanceof HTMLElement) {
-        el.style.color = '#000000';
-      }
-    });
-  };
-
-  const handleRowLeave = (e: React.MouseEvent<HTMLTableRowElement>) => {
-    const row = e.currentTarget;
-    row.style.backgroundColor = '';
-    const textElements = row.querySelectorAll('div, td');
-    textElements.forEach(el => {
-      if (el instanceof HTMLElement) {
-        el.style.color = '';
-      }
-    });
-  };
-  
   return (
-    <div className={`min-h-screen ${isDarkMode ? 'text-white bg-black' : 'text-white'}`} style={{backgroundColor: isDarkMode ? '#000000' : '#00DECD'}}>
-      {/* Navigation */}
-      <nav className={`border-b ${isDarkMode ? 'border-gray-600' : 'border-white border-opacity-20'}`} style={{backgroundColor: isDarkMode ? '#000000' : '#00DECD'}}>
-        <div className="max-w-7xl mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <img 
-                src="/logothick.png" 
-                alt="OOLONG" 
-                className="w-14 h-14 object-contain"
-              />
-              <h1 className="text-2xl font-bold tracking-tight font-primary text-white">
-                Oolong.xyz
-              </h1>
-            </div>
-            
-            {/* Desktop Navigation */}
-            <div className="hidden md:flex items-center gap-3">
-              <div className="flex items-center gap-2">
-                <button onClick={() => setIsDarkMode(!isDarkMode)} className="text-white hover:opacity-70 flex items-center justify-center p-2 rounded-md">
-                  {isDarkMode ? (
-                    <Sun className="w-5 h-5" />
-                  ) : (
-                    <Moon className="w-5 h-5" />
-                  )}
-                </button>
-                
-                <button className="text-white hover:opacity-70 flex items-center justify-center p-2 rounded-md">
-                  <Settings className="w-5 h-5" />
-                </button>
-              </div>
-              
-              <button className="px-4 py-2 border-2 border-white text-white rounded-lg font-semibold text-sm flex items-center gap-2 transition-all hover:scale-105">
-                <Wallet className="w-4 h-4" />
-                Connect
-              </button>
-            </div>
-
-            {/* Mobile Menu Button */}
-            <button 
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="md:hidden text-white hover:opacity-70 flex items-center justify-center p-2 rounded-md"
-            >
-              {isMobileMenuOpen ? (
-                <X className="w-6 h-6" />
-              ) : (
-                <Menu className="w-6 h-6" />
-              )}
-            </button>
+    <div className="min-h-screen bg-white text-gray-900">
+      {/* Nav — always black */}
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-black border-b border-white/10">
+        <div className="w-full px-6 sm:px-8 lg:px-12 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <img src="/logothick.png" alt="OOLONG" className="w-10 h-10 object-contain" />
+            <span className="text-lg font-bold tracking-tight text-white">Oolong.xyz</span>
+          </div>
+          <div className="flex items-center gap-4">
+            <Link href="/vi" className="flex items-center gap-1.5 text-sm text-white/60 hover:text-white transition-colors px-3 py-1.5 rounded-lg hover:bg-white/10">
+              <Globe className="w-4 h-4" />
+              <span>Tiếng Việt</span>
+            </Link>
+            <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-white text-black rounded-lg font-semibold text-sm transition-all hover:scale-105">
+              GitHub
+            </a>
           </div>
         </div>
-
-        {/* Mobile Menu */}
-        {isMobileMenuOpen && (
-          <div className="md:hidden border-t border-white border-opacity-20">
-            <div className="max-w-7xl mx-auto px-4 py-4 space-y-4">
-              <div className="flex items-center justify-between">
-                <button onClick={() => setIsDarkMode(!isDarkMode)} className="text-white hover:opacity-70 flex items-center gap-2 p-2 rounded-md">
-                  {isDarkMode ? (
-                    <>
-                      <Sun className="w-5 h-5" />
-                      <span className="text-sm">Light Mode</span>
-                    </>
-                  ) : (
-                    <>
-                      <Moon className="w-5 h-5" />
-                      <span className="text-sm">Dark Mode</span>
-                    </>
-                  )}
-                </button>
-              </div>
-              
-              <div className="flex items-center gap-4">
-                <button className="text-white hover:opacity-70 flex items-center gap-2 p-2 rounded-md">
-                  <Settings className="w-5 h-5" />
-                  <span className="text-sm">Settings</span>
-                </button>
-              </div>
-              
-              <button className="w-full px-4 py-3 border-2 border-white text-white rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition-all">
-                <Wallet className="w-4 h-4" />
-                Connect Wallet
-              </button>
-            </div>
-          </div>
-        )}
       </nav>
-      
-      {/* Banner Section */}
-      <div className={`py-8 ${isDarkMode ? 'bg-black' : 'bg-oolong-teal'}`}>
-        <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-3 gap-8">
-          
-          {/* Flash Leverage Flow */}
-          <div className="lg:col-span-2">
-              <h2 className={`text-2xl font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-black'}`}>
-                Flash Leverage System
-              </h2>
-              <p className={`text-sm mb-6 ${isDarkMode ? 'text-white' : 'text-gray-600'}`}>
-                ｢ 24/7 Always Open ｣
+
+      {/* Hero */}
+      <section className="relative h-screen flex flex-col justify-center pt-16" style={{ backgroundColor: '#E8D5FF' }}>
+        <div className="w-full px-6 sm:px-8 lg:px-12">
+          <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center max-w-7xl mx-auto">
+            <div>
+              <div className="flex items-center gap-2 mb-6">
+                <div className="w-2 h-2 bg-green-600 rounded-full" />
+                <span className="text-xs font-medium text-black/50 uppercase tracking-wider">Ready to convert</span>
+              </div>
+              <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black text-black leading-none mb-4">STDF to CSV</h1>
+              <p className="text-lg sm:text-xl text-black/60 mb-10">Free · Instant · Provably private</p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 pt-8 border-t border-black/10">
+                {stats.map((s) => (
+                  <div key={s.label}>
+                    <div className="text-2xl font-bold font-mono text-black">{s.val}</div>
+                    <div className="text-xs text-black/50 mt-1">{s.label}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="lg:pl-8">
+              <DropZone labels={dropLabels} />
+            </div>
+          </div>
+        </div>
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 hidden lg:flex flex-col items-center gap-2 text-black/30">
+          <ChevronDown className="w-5 h-5 animate-bounce" />
+        </div>
+      </section>
+
+      {/* Features */}
+      <section className="py-20 lg:py-32 bg-neutral-50 border-t border-gray-200">
+        <div className="w-full px-6 sm:px-8 lg:px-12">
+          <div className="max-w-2xl mb-12">
+            <p className="text-sm text-gray-500 uppercase tracking-wider mb-3">Why engineers trust this</p>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Your data never leaves your browser</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {features.map((f) => (
+              <div key={f.title} className="p-6 bg-white border border-gray-200 rounded-xl hover:border-gray-400 transition-colors">
+                <div className="w-10 h-10 rounded-lg bg-black flex items-center justify-center mb-4">
+                  <f.icon className="w-5 h-5 text-white" />
+                </div>
+                <h3 className="font-semibold mb-2">{f.title}</h3>
+                <p className="text-sm text-gray-600 leading-relaxed">{f.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Info Cards */}
+      <section className="py-20 lg:py-32 bg-white border-t border-gray-200">
+        <div className="w-full px-6 sm:px-8 lg:px-12">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            {/* What is STDF */}
+            <div className="border border-gray-200 rounded-2xl p-8 lg:p-10">
+              <div className="flex items-center gap-4 mb-6">
+                <div className="w-12 h-12 rounded-xl bg-black flex items-center justify-center">
+                  <Database className="w-6 h-6 text-white" />
+                </div>
+                <h2 className="text-2xl font-bold">What is STDF?</h2>
+              </div>
+              <p className="text-gray-600 leading-relaxed mb-6">
+                STDF (Standard Test Data Format) is the semiconductor industry standard binary format for storing ATE results. Binary-encoded records for lots, wafers, devices, parametric tests, and bin classifications.
               </p>
-              
-              <div className="flex flex-col lg:flex-row items-start gap-6 mb-8 flex-wrap">
-                <div className={`p-3 border ${isDarkMode ? 'border-gray-600' : 'border-gray-400'} text-left min-w-[120px] rounded-md`} style={{backgroundColor: isDarkMode ? '#ffffff' : '#000000'}}>
-                  <div className={`font-mono text-xs font-bold ${isDarkMode ? 'text-black' : 'text-white'}`}>Flash Borrow</div>
-                  <div className={`font-mono text-xs ${isDarkMode ? 'text-gray-600' : 'text-gray-300'}`}>Instant Capital</div>
-                </div>
-                
-                <ArrowRight className="w-5 h-5 hidden lg:block self-center" style={{color: isDarkMode ? '#00DECD' : '#FEEFCD'}} />
-                
-                <div className={`p-3 border ${isDarkMode ? 'border-gray-600' : 'border-gray-400'} text-left min-w-[110px] rounded-md`} style={{backgroundColor: isDarkMode ? '#ffffff' : '#000000'}}>
-                  <div className={`font-mono text-xs font-bold ${isDarkMode ? 'text-black' : 'text-white'}`}>Swap Assets</div>
-                  <div className={`font-mono text-xs ${isDarkMode ? 'text-gray-600' : 'text-gray-300'}`}>To Collateral</div>
-                </div>
-                
-                <ArrowRight className="w-5 h-5 hidden lg:block self-center" style={{color: isDarkMode ? '#00DECD' : '#FEEFCD'}} />
-                
-                <div className={`p-3 border ${isDarkMode ? 'border-gray-600' : 'border-gray-400'} text-left min-w-[130px] rounded-md`} style={{backgroundColor: isDarkMode ? '#ffffff' : '#000000'}}>
-                  <div className={`font-mono text-xs font-bold ${isDarkMode ? 'text-black' : 'text-white'}`}>Leverage Up</div>
-                  <div className={`font-mono text-xs ${isDarkMode ? 'text-gray-600' : 'text-gray-300'}`}>Deposit + Borrow</div>
-                </div>
-                
-                <ArrowRight className="w-5 h-5 hidden lg:block self-center" style={{color: isDarkMode ? '#00DECD' : '#FEEFCD'}} />
-                
-                <div className={`p-3 border ${isDarkMode ? 'border-gray-600' : 'border-gray-400'} text-left min-w-[115px] rounded-md`} style={{backgroundColor: isDarkMode ? '#ffffff' : '#000000'}}>
-                  <div className={`font-mono text-xs font-bold ${isDarkMode ? 'text-black' : 'text-white'}`}>Complete Loop</div>
-                  <div className={`font-mono text-xs ${isDarkMode ? 'text-gray-600' : 'text-gray-300'}`}>Repay Flash</div>
-                </div>
-              </div>
-          </div>
-
-          {/* Rate Scanner */}
-          <div className="lg:col-span-1">
-            <h2 className={`text-2xl font-bold mb-2 uppercase tracking-wide ${isDarkMode ? 'text-white' : 'text-black'}`}>
-              Rate Scanner
-            </h2>
-            <p className={`text-sm mb-6 ${isDarkMode ? 'text-white' : 'text-gray-600'}`}>
-              Scans rates across protocols & routes to best rates
-            </p>
-            <div className="space-y-2 mb-4">
-              <div className="flex justify-between items-center">
-                <span className={`text-xs font-mono ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>AAVE USDC</span>
-                <span className={`text-xs font-bold ${isDarkMode ? 'text-white' : 'text-black'}`}>4.12%</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className={`text-xs font-mono ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>COMPOUND ETH</span>
-                <span className={`text-xs font-bold ${isDarkMode ? 'text-white' : 'text-black'}`}>2.89%</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className={`text-xs font-mono ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>LIDO STETH</span>
-                <span className={`text-xs font-bold ${isDarkMode ? 'text-white' : 'text-black'}`}>3.21%</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className={`text-xs font-mono ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>CURVE 3POOL</span>
-                <span className={`text-xs font-bold ${isDarkMode ? 'text-white' : 'text-black'}`}>12.4%</span>
+              <div className="flex flex-wrap gap-2">
+                {['Advantest V93000', 'Teradyne UltraFlex', 'Cohu'].map((tag) => (
+                  <span key={tag} className="px-3 py-1.5 border border-gray-200 rounded-lg text-xs font-medium text-gray-600">{tag}</span>
+                ))}
               </div>
             </div>
-            <div className={`text-xs font-bold ${isDarkMode ? 'text-black' : 'text-white'} ${isDarkMode ? 'bg-white' : 'bg-black'} px-2 py-1 inline-block`}>
-              ｢ BEST ROUTES ｣
-            </div>
-          </div>
-          
-        </div>
-      </div>
 
-      {/* Strategies Table */}
-      <div className="py-6">
-        <div className="max-w-7xl mx-auto px-4">
-          <div>
-            <table className="w-full">
-              <thead className={`border-b ${isDarkMode ? 'border-gray-600' : 'border-black'}`}>
-                <tr>
-                  <th className={`text-left p-2 md:p-4 font-bold text-xs md:text-sm uppercase tracking-wide font-primary ${isDarkMode ? 'text-white' : 'text-black'}`}>Strategy</th>
-                  <th className={`text-center p-2 md:p-4 font-bold text-xs md:text-sm uppercase tracking-wide font-primary ${isDarkMode ? 'text-white' : 'text-black'}`}>APY</th>
-                  <th className={`text-center p-2 md:p-4 font-bold text-xs md:text-sm uppercase tracking-wide font-primary ${isDarkMode ? 'text-white' : 'text-black'}`}>Max Leverage</th>
-                  <th className={`text-right p-2 md:p-4 font-bold text-xs md:text-sm uppercase tracking-wide font-primary hidden sm:table-cell ${isDarkMode ? 'text-white' : 'text-black'}`}>TVL</th>
-                  <th className={`text-center p-2 md:p-4 font-bold text-xs md:text-sm uppercase tracking-wide font-primary ${isDarkMode ? 'text-white' : 'text-black'}`}>Risk</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className={`border-b ${isDarkMode ? 'border-gray-800' : 'border-gray-300'} cursor-pointer transition-colors`} 
-                    onMouseEnter={handleRowHover}
-                    onMouseLeave={handleRowLeave}>
-                  <td className="p-2 md:p-4">
-                    <div className="flex items-center gap-2">
-                      <div className="flex items-center">
-                        <img src="/sui.png" alt="SUI" className="w-8 h-8 md:w-10 md:h-10 object-contain" />
-                        <img src="/ssui-with-circle.svg" alt="sSUI" className="w-8 h-8 md:w-10 md:h-10 object-contain -ml-2 md:-ml-3" />
-                      </div>
-                      <div>
-                        <div className={`font-semibold text-sm md:text-lg font-primary ${isDarkMode ? 'text-white' : 'text-black'}`}>SUI/sSUI</div>
-                        <div className={`text-xs md:text-sm font-mono ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>Scallop.io</div>
-                      </div>
+            {/* Why convert */}
+            <div className="border border-gray-200 rounded-2xl p-8 lg:p-10">
+              <div className="flex items-center gap-4 mb-6">
+                <div className="w-12 h-12 rounded-xl bg-black flex items-center justify-center">
+                  <FileSpreadsheet className="w-6 h-6 text-white" />
+                </div>
+                <h2 className="text-2xl font-bold">Why convert to CSV?</h2>
+              </div>
+              <ul className="space-y-4">
+                {useCases.map((item, i) => (
+                  <li key={i} className="flex items-start gap-3">
+                    <div className="w-6 h-6 rounded-full border border-gray-300 flex items-center justify-center shrink-0 mt-0.5">
+                      <item.icon className="w-3.5 h-3.5 text-gray-600" />
                     </div>
-                  </td>
-                  <td className={`p-3 md:p-6 font-mono text-base md:text-lg font-medium text-center ${isDarkMode ? 'text-white' : 'text-black'}`}>8.4%</td>
-                  <td className={`p-3 md:p-6 font-mono text-base md:text-lg font-medium text-center ${isDarkMode ? 'text-white' : 'text-black'}`}>5x</td>
-                  <td className={`p-3 md:p-6 font-mono text-sm md:text-lg font-medium text-right hidden sm:table-cell ${isDarkMode ? 'text-white' : 'text-black'}`}>$2.1M</td>
-                  <td className="p-3 md:p-6 text-center">
-                    <span className="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs rounded">Medium</span>
-                  </td>
-                </tr>
-                <tr className={`border-b ${isDarkMode ? 'border-gray-800' : 'border-gray-300'} cursor-pointer transition-colors`} 
-                    onMouseEnter={handleRowHover}
-                    onMouseLeave={handleRowLeave}>
-                  <td className="p-2 md:p-4">
-                    <div className="flex items-center gap-2">
-                      <div className="flex items-center">
-                        <img src="/usdc.svg" alt="USDC" className="w-8 h-8 md:w-10 md:h-10 object-contain" />
-                        <img src="/ssui-with-circle.svg" alt="sSUI" className="w-8 h-8 md:w-10 md:h-10 object-contain -ml-2 md:-ml-3" />
-                      </div>
-                      <div>
-                        <div className={`font-semibold text-sm md:text-lg font-primary ${isDarkMode ? 'text-white' : 'text-black'}`}>USDC/sSUI</div>
-                        <div className={`text-xs md:text-sm font-mono ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>Scallop.io</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className={`p-3 md:p-6 font-mono text-base md:text-lg font-medium text-center ${isDarkMode ? 'text-white' : 'text-black'}`}>4.8%</td>
-                  <td className={`p-3 md:p-6 font-mono text-base md:text-lg font-medium text-center ${isDarkMode ? 'text-white' : 'text-black'}`}>3x</td>
-                  <td className={`p-3 md:p-6 font-mono text-sm md:text-lg font-medium text-right hidden sm:table-cell ${isDarkMode ? 'text-white' : 'text-black'}`}>$850K</td>
-                  <td className="p-3 md:p-6 text-center">
-                    <span className="px-2 py-1 bg-red-100 text-red-800 text-xs rounded">High</span>
-                  </td>
-                </tr>
-                <tr className={`border-b ${isDarkMode ? 'border-gray-800' : 'border-gray-300'} cursor-pointer transition-colors`} 
-                    onMouseEnter={handleRowHover}
-                    onMouseLeave={handleRowLeave}>
-                  <td className="p-2 md:p-4">
-                    <div className="font-semibold text-sm md:text-lg font-primary">BTC Delta Neutral</div>
-                    <div className={`text-xs md:text-sm font-mono ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>Perp + Spot</div>
-                  </td>
-                  <td className={`p-3 md:p-6 font-mono text-base md:text-lg font-medium text-center ${isDarkMode ? 'text-white' : 'text-black'}`}>12.4%</td>
-                  <td className={`p-3 md:p-6 font-mono text-base md:text-lg font-medium text-center ${isDarkMode ? 'text-white' : 'text-black'}`}>2x</td>
-                  <td className={`p-3 md:p-6 font-mono text-sm md:text-lg font-medium text-right hidden sm:table-cell ${isDarkMode ? 'text-white' : 'text-black'}`}>$1.2M</td>
-                  <td className="p-3 md:p-6 text-center">
-                    <span className="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs rounded">Medium</span>
-                  </td>
-                </tr>
-                <tr className={`border-b ${isDarkMode ? 'border-gray-800' : 'border-gray-300'} cursor-pointer transition-colors`} 
-                    onMouseEnter={handleRowHover}
-                    onMouseLeave={handleRowLeave}>
-                  <td className="p-2 md:p-4">
-                    <div className="font-semibold text-sm md:text-lg font-primary">SOL Liquid Staking</div>
-                    <div className={`text-xs md:text-sm font-mono ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>Marinade mSOL</div>
-                  </td>
-                  <td className={`p-3 md:p-6 font-mono text-base md:text-lg font-medium text-center ${isDarkMode ? 'text-white' : 'text-black'}`}>6.9%</td>
-                  <td className={`p-3 md:p-6 font-mono text-base md:text-lg font-medium text-center ${isDarkMode ? 'text-white' : 'text-black'}`}>4x</td>
-                  <td className={`p-3 md:p-6 font-mono text-sm md:text-lg font-medium text-right hidden sm:table-cell ${isDarkMode ? 'text-white' : 'text-black'}`}>$3.4M</td>
-                  <td className="p-3 md:p-6 text-center">
-                    <span className="px-2 py-1 bg-green-100 text-green-800 text-xs rounded">Low</span>
-                  </td>
-                </tr>
-                <tr className={`border-b ${isDarkMode ? 'border-gray-800' : 'border-gray-300'} cursor-pointer transition-colors`} 
-                    onMouseEnter={handleRowHover}
-                    onMouseLeave={handleRowLeave}>
-                  <td className="p-2 md:p-4">
-                    <div className="font-semibold text-sm md:text-lg font-primary">Curve 3Pool</div>
-                    <div className={`text-xs md:text-sm font-mono ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>USDC/USDT/DAI</div>
-                  </td>
-                  <td className={`p-3 md:p-6 font-mono text-base md:text-lg font-medium text-center ${isDarkMode ? 'text-white' : 'text-black'}`}>12.4%</td>
-                  <td className={`p-3 md:p-6 font-mono text-base md:text-lg font-medium text-center ${isDarkMode ? 'text-white' : 'text-black'}`}>8x</td>
-                  <td className={`p-3 md:p-6 font-mono text-sm md:text-lg font-medium text-right hidden sm:table-cell ${isDarkMode ? 'text-white' : 'text-black'}`}>$4.8M</td>
-                  <td className="p-3 md:p-6 text-center">
-                    <span className="px-2 py-1 bg-green-100 text-green-800 text-xs rounded">Low</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+                    <span className="text-gray-600">{item.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
-      </div>
-      
-      {/* Footer */}
-      <footer className={`mt-12 py-8 border-t ${isDarkMode ? 'border-gray-800' : 'border-gray-200'}`}>
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <img 
-                src="/logothick.png" 
-                alt="OOLONG" 
-                className="w-8 h-8 object-contain"
-              />
-              <span className={`font-semibold ${isDarkMode ? 'text-white' : 'text-white'}`}>
-                Oolong.xyz
-              </span>
-            </div>
-            <div className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-white'}`}>
-              The Convenience Store of DeFi
-            </div>
-            <div className="flex items-center gap-4">
-              <a href="#" className={`text-sm hover:opacity-70 ${isDarkMode ? 'text-gray-400' : 'text-white'}`}>
-                Docs
-              </a>
-              <a href="#" className={`text-sm hover:opacity-70 ${isDarkMode ? 'text-gray-400' : 'text-white'}`}>
-                Discord
-              </a>
-              <a href="#" className={`text-sm hover:opacity-70 ${isDarkMode ? 'text-gray-400' : 'text-white'}`}>
-                Twitter
-              </a>
-            </div>
+      </section>
+
+      {/* FAQ */}
+      <section className="py-20 lg:py-32 bg-neutral-50 border-t border-gray-200">
+        <div className="w-full px-6 sm:px-8 lg:px-12 max-w-4xl mx-auto">
+          <h2 className="text-3xl font-bold text-center mb-12">Frequently Asked Questions</h2>
+          <div className="space-y-8">
+            {faqs.map((faq, i) => (
+              <div key={i} className="pb-8 border-b border-gray-100 last:border-0 last:pb-0">
+                <h4 className="text-lg font-semibold mb-2 text-gray-900">{faq.q}</h4>
+                <p className="text-gray-600 leading-relaxed">{faq.a}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA — always purple, always black text */}
+      <section className="py-20 lg:py-32 border-t border-gray-200" style={{ backgroundColor: '#E8D5FF' }}>
+        <div className="w-full px-6 sm:px-8 lg:px-12 text-center">
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-black lowercase tracking-tight mb-3">yield dashboards coming soon</h2>
+          <p className="text-black/60 mb-10 max-w-md mx-auto">Wafer maps, analytics, and AI-powered anomaly detection.</p>
+          <form className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
+            <input type="email" placeholder="your@email.com" className="flex-1 px-4 py-3 text-sm bg-black/10 border border-black/10 text-black placeholder:text-black/40 rounded-lg focus:outline-none focus:border-black/30" />
+            <button type="submit" className="px-6 py-3 bg-black text-white font-semibold text-sm rounded-lg transition-all hover:scale-105 shadow-lg">Join Waitlist</button>
+          </form>
+        </div>
+      </section>
+
+      {/* Footer — always black */}
+      <footer className="py-8 border-t border-white/10 bg-black">
+        <div className="w-full px-6 sm:px-8 lg:px-12 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <img src="/logothick.png" alt="OOLONG" className="w-8 h-8 object-contain" />
+            <span className="font-semibold text-white">Oolong.xyz</span>
+          </div>
+          <div className="text-sm text-white/60">The Most Private STDF Converter Ever Built</div>
+          <div className="flex items-center gap-4">
+            <Link href="/vi" className="text-sm text-white/60 hover:text-white transition-colors flex items-center gap-1.5"><Globe className="w-4 h-4" /> Tiếng Việt</Link>
+            <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="text-sm text-white/60 hover:text-white transition-colors">GitHub</a>
+            <a href="#" className="text-sm text-white/60 hover:text-white transition-colors">Twitter</a>
           </div>
         </div>
       </footer>
     </div>
-  );
+  )
 }

@@ -1,0 +1,607 @@
+use wasm_bindgen::prelude::*;
+use serde::Serialize;
+use std::collections::BTreeMap;
+use std::io::Read;
+
+#[derive(Default, Clone)]
+struct DeviceContext {
+    site_num: u8,
+    tests: BTreeMap<u32, TestResult>,
+}
+
+#[derive(Clone)]
+struct TestResult {
+    test_num: u32,
+    test_name: String,
+    result: Option<f32>,
+    pass: Option<bool>,
+}
+
+#[derive(Default)]
+struct ParserState {
+    little_endian: bool,
+    lot_id: String,
+    job_name: String,
+    wafer_id: String,
+    active_devices: BTreeMap<u8, DeviceContext>,
+    rows: Vec<DeviceRow>,
+    all_test_names: BTreeMap<u32, String>,
+    record_count: usize,
+    warnings: Vec<String>,
+    buffer: Vec<u8>,
+}
+
+#[derive(Serialize, Clone)]
+struct DeviceRow {
+    lot_id: String,
+    wafer_id: String,
+    part_id: String,
+    x_coord: i16,
+    y_coord: i16,
+    hard_bin: u16,
+    soft_bin: u16,
+    pass_fail: String,
+    site_num: u8,
+    test_time_ms: f32,
+    tests: BTreeMap<u32, Option<f32>>,
+}
+
+#[derive(Serialize)]
+#[cfg_attr(test, derive(serde::Deserialize))]
+struct ParseResult {
+    success: bool,
+    error: Option<String>,
+    record_count: usize,
+    device_count: usize,
+    pass_count: usize,
+    fail_count: usize,
+    yield_pct: f32,
+    lot_id: String,
+    wafer_id: String,
+    csv: String,
+    warnings: Vec<String>,
+}
+
+#[derive(Serialize)]
+struct ProgressInfo {
+    bytes_processed: usize,
+    record_count: usize,
+    device_count: usize,
+}
+
+struct Cursor<'a> {
+    data: &'a [u8],
+    pos: usize,
+    little_endian: bool,
+}
+
+impl<'a> Cursor<'a> {
+    fn new(data: &'a [u8]) -> Self {
+        Self { data, pos: 0, little_endian: true }
+    }
+
+    fn remaining(&self) -> usize {
+        self.data.len().saturating_sub(self.pos)
+    }
+
+    fn u8(&mut self) -> Option<u8> {
+        if self.pos < self.data.len() {
+            let v = self.data[self.pos];
+            self.pos += 1;
+            Some(v)
+        } else {
+            None
+        }
+    }
+
+    fn u16(&mut self) -> Option<u16> {
+        if self.pos + 2 <= self.data.len() {
+            let bytes = [self.data[self.pos], self.data[self.pos + 1]];
+            self.pos += 2;
+            Some(if self.little_endian { u16::from_le_bytes(bytes) } else { u16::from_be_bytes(bytes) })
+        } else {
+            None
+        }
+    }
+
+    fn i16(&mut self) -> Option<i16> {
+        self.u16().map(|v| v as i16)
+    }
+
+    fn u32(&mut self) -> Option<u32> {
+        if self.pos + 4 <= self.data.len() {
+            let bytes = [self.data[self.pos], self.data[self.pos+1], self.data[self.pos+2], self.data[self.pos+3]];
+            self.pos += 4;
+            Some(if self.little_endian { u32::from_le_bytes(bytes) } else { u32::from_be_bytes(bytes) })
+        } else {
+            None
+        }
+    }
+
+    fn f32(&mut self) -> Option<f32> {
+        self.u32().map(f32::from_bits)
+    }
+
+    fn stdf_string(&mut self) -> Option<String> {
+        let len = self.u8()? as usize;
+        if self.pos + len > self.data.len() { return None; }
+        let s = String::from_utf8_lossy(&self.data[self.pos..self.pos+len]).to_string();
+        self.pos += len;
+        Some(s)
+    }
+}
+
+fn parse_far(cursor: &mut Cursor, state: &mut ParserState) {
+    let cpu_type = cursor.u8().unwrap_or(2);
+    let _stdf_ver = cursor.u8();
+    state.little_endian = cpu_type == 2;
+    cursor.little_endian = state.little_endian;
+    cursor.little_endian = state.little_endian;
+}
+
+fn parse_mir(cursor: &mut Cursor, state: &mut ParserState, rec_end: usize) {
+    let _setup_t = cursor.u32();
+    let _start_t = cursor.u32();
+    let _stat_num = cursor.u8();
+    let _mode_cod = cursor.u8();
+    let _rtst_cod = cursor.u8();
+    let _prot_cod = cursor.u8();
+    let _burn_tim = cursor.u16();
+    let _cmod_cod = cursor.u8();
+    state.lot_id = cursor.stdf_string().unwrap_or_default();
+    let _part_typ = cursor.stdf_string();
+    let _node_nam = cursor.stdf_string();
+    let _tstr_typ = cursor.stdf_string();
+    state.job_name = cursor.stdf_string().unwrap_or_default();
+    cursor.pos = rec_end;
+}
+
+fn parse_wir(cursor: &mut Cursor, state: &mut ParserState, _rec_end: usize) {
+    let _head_num = cursor.u8();
+    let _site_grp = cursor.u8();
+    let _start_t = cursor.u32();
+    state.wafer_id = cursor.stdf_string().unwrap_or_default();
+}
+
+fn parse_pir(cursor: &mut Cursor, state: &mut ParserState) {
+    let _head_num = cursor.u8().unwrap_or(0);
+    let site_num = cursor.u8().unwrap_or(0);
+    let mut dev = DeviceContext::default();
+    dev.site_num = site_num;
+    state.active_devices.insert(site_num, dev);
+}
+
+fn parse_ptr(cursor: &mut Cursor, state: &mut ParserState, rec_end: usize) {
+    let test_num = cursor.u32().unwrap_or(0);
+    let _head_num = cursor.u8().unwrap_or(0);
+    let site_num = cursor.u8().unwrap_or(0);
+    let test_flg = cursor.u8().unwrap_or(0);
+    let _parm_flg = cursor.u8().unwrap_or(0);
+    let result = cursor.f32().unwrap_or(0.0);
+    let test_txt = cursor.stdf_string().unwrap_or_default();
+
+    let name = if test_txt.is_empty() {
+        format!("TEST_{}", test_num)
+    } else {
+        test_txt.clone()
+    };
+
+    let full_name = if state.all_test_names.values().any(|n| n == &name) {
+        let existing = state.all_test_names.get(&test_num);
+        if existing.is_some() {
+            name.clone()
+        } else {
+            format!("{}_{}", name, test_num)
+        }
+    } else {
+        name.clone()
+    };
+
+    state.all_test_names.entry(test_num).or_insert(full_name.clone());
+
+    let pass = (test_flg & 0x80) == 0;
+    let result_valid = (test_flg & 0x10) == 0;
+
+    if let Some(dev) = state.active_devices.get_mut(&site_num) {
+        dev.tests.insert(test_num, TestResult {
+            test_num,
+            test_name: full_name,
+            result: if result_valid { Some(result) } else { None },
+            pass: Some(pass),
+        });
+    }
+
+    cursor.pos = rec_end;
+}
+
+fn parse_ftr(cursor: &mut Cursor, state: &mut ParserState, rec_end: usize) {
+    let test_num = cursor.u32().unwrap_or(0);
+    let _head_num = cursor.u8().unwrap_or(0);
+    let site_num = cursor.u8().unwrap_or(0);
+    let test_flg = cursor.u8().unwrap_or(0);
+
+    let name = format!("FTR_{}", test_num);
+    state.all_test_names.entry(test_num).or_insert(name.clone());
+
+    let pass = (test_flg & 0x80) == 0;
+
+    if let Some(dev) = state.active_devices.get_mut(&site_num) {
+        dev.tests.insert(test_num, TestResult {
+            test_num,
+            test_name: name,
+            result: None,
+            pass: Some(pass),
+        });
+    }
+
+    cursor.pos = rec_end;
+}
+
+fn parse_prr(cursor: &mut Cursor, state: &mut ParserState, _rec_end: usize) {
+    let _head_num = cursor.u8().unwrap_or(0);
+    let site_num = cursor.u8().unwrap_or(0);
+    let part_flg = cursor.u8().unwrap_or(0);
+    let _num_test = cursor.u16().unwrap_or(0);
+    let hard_bin = cursor.u16().unwrap_or(0);
+    let soft_bin = cursor.u16().unwrap_or(0);
+    let x_coord = cursor.i16().unwrap_or(-1);
+    let y_coord = cursor.i16().unwrap_or(-1);
+    let test_t = cursor.u32().map(f32::from_bits).unwrap_or(0.0);
+    let part_id = cursor.stdf_string().unwrap_or_default();
+
+    let pass = (part_flg & 0x08) == 0;
+
+    let device = state.active_devices.remove(&site_num).unwrap_or_default();
+
+    let mut test_results = BTreeMap::new();
+    for (test_num, tr) in &device.tests {
+        test_results.insert(*test_num, tr.result);
+    }
+
+    state.rows.push(DeviceRow {
+        lot_id: state.lot_id.clone(),
+        wafer_id: state.wafer_id.clone(),
+        part_id,
+        x_coord,
+        y_coord,
+        hard_bin,
+        soft_bin,
+        pass_fail: if pass { "P".into() } else { "F".into() },
+        site_num,
+        test_time_ms: test_t,
+        tests: test_results,
+    });
+}
+
+fn decompress_gzip(data: &[u8]) -> Result<Vec<u8>, String> {
+    let mut decoder = flate2::read::GzDecoder::new(data);
+    let mut out = Vec::new();
+    decoder.read_to_end(&mut out).map_err(|e| format!("Gzip error: {}", e))?;
+    Ok(out)
+}
+
+fn process_records(data: &[u8], state: &mut ParserState) -> usize {
+    let mut cursor = Cursor::new(data);
+    cursor.little_endian = if state.record_count == 0 { true } else { state.little_endian };
+    let mut bytes_consumed = 0;
+
+    while cursor.remaining() >= 4 {
+        let header_pos = cursor.pos;
+
+        // Peek at record length to see if we have the full record
+        let rec_len = cursor.u16().unwrap_or(0) as usize;
+        let rec_typ = cursor.u8().unwrap_or(0);
+        let rec_sub = cursor.u8().unwrap_or(0);
+
+        let rec_end = cursor.pos + rec_len;
+
+        if rec_end > data.len() {
+            // Incomplete record — rewind to header start, caller buffers remainder
+            cursor.pos = header_pos;
+            break;
+        }
+
+        state.record_count += 1;
+
+        match (rec_typ, rec_sub) {
+            (0, 10) => parse_far(&mut cursor, state),
+            (1, 10) => parse_mir(&mut cursor, state, rec_end),
+            (2, 10) => parse_wir(&mut cursor, state, rec_end),
+            (5, 10) => parse_pir(&mut cursor, state),
+            (15, 10) => parse_ptr(&mut cursor, state, rec_end),
+            (15, 20) => parse_ftr(&mut cursor, state, rec_end),
+            (5, 20) => parse_prr(&mut cursor, state, rec_end),
+            _ => {}
+        }
+
+        cursor.pos = rec_end;
+        bytes_consumed = cursor.pos;
+    }
+
+    bytes_consumed
+}
+
+fn generate_csv(state: &ParserState) -> String {
+    let test_nums: Vec<u32> = state.all_test_names.keys().cloned().collect();
+
+    let mut csv = String::with_capacity(state.rows.len() * 200);
+
+    csv.push_str("LOT_ID,WAFER_ID,PART_ID,X_COORD,Y_COORD,HARD_BIN,SOFT_BIN,PASS_FAIL,SITE_NUM,TEST_TIME_MS");
+    for tn in &test_nums {
+        let name = state.all_test_names.get(tn).unwrap();
+        csv.push(',');
+        if name.contains(',') || name.contains('"') {
+            csv.push('"');
+            csv.push_str(&name.replace('"', "\"\""));
+            csv.push('"');
+        } else {
+            csv.push_str(name);
+        }
+    }
+    csv.push('\n');
+
+    for row in &state.rows {
+        csv.push_str(&escape_csv(&row.lot_id));
+        csv.push(',');
+        csv.push_str(&escape_csv(&row.wafer_id));
+        csv.push(',');
+        csv.push_str(&escape_csv(&row.part_id));
+        csv.push(',');
+        csv.push_str(&row.x_coord.to_string());
+        csv.push(',');
+        csv.push_str(&row.y_coord.to_string());
+        csv.push(',');
+        csv.push_str(&row.hard_bin.to_string());
+        csv.push(',');
+        csv.push_str(&row.soft_bin.to_string());
+        csv.push(',');
+        csv.push_str(&row.pass_fail);
+        csv.push(',');
+        csv.push_str(&row.site_num.to_string());
+        csv.push(',');
+        csv.push_str(&format!("{:.3}", row.test_time_ms));
+
+        for tn in &test_nums {
+            csv.push(',');
+            if let Some(Some(val)) = row.tests.get(tn) {
+                csv.push_str(&format!("{}", val));
+            }
+        }
+        csv.push('\n');
+    }
+
+    csv
+}
+
+fn escape_csv(s: &str) -> String {
+    if s.contains(',') || s.contains('"') || s.contains('\n') {
+        format!("\"{}\"", s.replace('"', "\"\""))
+    } else {
+        s.to_string()
+    }
+}
+
+// --- Single-shot API (backward compat) ---
+
+fn do_parse(data: &[u8]) -> ParseResult {
+    let data = if data.len() >= 2 && data[0] == 0x1f && data[1] == 0x8b {
+        match decompress_gzip(data) {
+            Ok(d) => d,
+            Err(e) => return ParseResult {
+                success: false, error: Some(e), record_count: 0, device_count: 0,
+                pass_count: 0, fail_count: 0, yield_pct: 0.0,
+                lot_id: String::new(), wafer_id: String::new(),
+                csv: String::new(), warnings: vec![],
+            },
+        }
+    } else {
+        data.to_vec()
+    };
+
+    let mut state = ParserState::default();
+    process_records(&data, &mut state);
+
+    let pass_count = state.rows.iter().filter(|r| r.pass_fail == "P").count();
+    let fail_count = state.rows.len() - pass_count;
+    let yield_pct = if state.rows.is_empty() { 0.0 } else { (pass_count as f32 / state.rows.len() as f32) * 100.0 };
+
+    let csv = generate_csv(&state);
+
+    ParseResult {
+        success: true,
+        error: None,
+        record_count: state.record_count,
+        device_count: state.rows.len(),
+        pass_count,
+        fail_count,
+        yield_pct,
+        lot_id: state.lot_id,
+        wafer_id: state.wafer_id,
+        csv,
+        warnings: state.warnings,
+    }
+}
+
+#[wasm_bindgen]
+pub fn parse_stdf(data: &[u8]) -> String {
+    let result = do_parse(data);
+    serde_json::to_string(&result).unwrap_or_else(|e| {
+        format!(r#"{{"success":false,"error":"Serialization error: {}"}}"#, e)
+    })
+}
+
+// --- Streaming API ---
+
+#[wasm_bindgen]
+pub struct StdfStreamParser {
+    state: ParserState,
+    is_gzip: Option<bool>,
+    gzip_buffer: Vec<u8>,
+}
+
+#[wasm_bindgen]
+impl StdfStreamParser {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> Self {
+        Self {
+            state: ParserState::default(),
+            is_gzip: None,
+            gzip_buffer: Vec::new(),
+        }
+    }
+
+    pub fn feed(&mut self, chunk: &[u8]) -> String {
+        // First chunk: detect gzip
+        if self.is_gzip.is_none() {
+            self.is_gzip = Some(chunk.len() >= 2 && chunk[0] == 0x1f && chunk[1] == 0x8b);
+        }
+
+        if self.is_gzip == Some(true) {
+            // Buffer all gzip data — can't stream-decompress without full file
+            self.gzip_buffer.extend_from_slice(chunk);
+            let info = ProgressInfo {
+                bytes_processed: self.gzip_buffer.len(),
+                record_count: 0,
+                device_count: 0,
+            };
+            return serde_json::to_string(&info).unwrap_or_default();
+        }
+
+        // Append chunk to internal buffer
+        self.state.buffer.extend_from_slice(chunk);
+
+        // Process complete records
+        let consumed = process_records(&self.state.buffer.clone(), &mut self.state);
+
+        // Keep only unconsumed bytes
+        if consumed > 0 {
+            self.state.buffer = self.state.buffer[consumed..].to_vec();
+        }
+
+        let info = ProgressInfo {
+            bytes_processed: consumed,
+            record_count: self.state.record_count,
+            device_count: self.state.rows.len(),
+        };
+        serde_json::to_string(&info).unwrap_or_default()
+    }
+
+    pub fn finish(&mut self) -> String {
+        // If gzip, decompress and parse everything now
+        if self.is_gzip == Some(true) && !self.gzip_buffer.is_empty() {
+            match decompress_gzip(&self.gzip_buffer) {
+                Ok(decompressed) => {
+                    process_records(&decompressed, &mut self.state);
+                }
+                Err(e) => {
+                    return serde_json::to_string(&ParseResult {
+                        success: false, error: Some(e), record_count: 0, device_count: 0,
+                        pass_count: 0, fail_count: 0, yield_pct: 0.0,
+                        lot_id: String::new(), wafer_id: String::new(),
+                        csv: String::new(), warnings: vec![],
+                    }).unwrap_or_default();
+                }
+            }
+            self.gzip_buffer.clear();
+        }
+
+        // Process any remaining buffered bytes
+        if !self.state.buffer.is_empty() {
+            let buf = std::mem::take(&mut self.state.buffer);
+            let consumed = process_records(&buf, &mut self.state);
+            if consumed < buf.len() {
+                self.state.warnings.push("File appears truncated".into());
+            }
+        }
+
+        let pass_count = self.state.rows.iter().filter(|r| r.pass_fail == "P").count();
+        let fail_count = self.state.rows.len() - pass_count;
+        let yield_pct = if self.state.rows.is_empty() { 0.0 } else { (pass_count as f32 / self.state.rows.len() as f32) * 100.0 };
+
+        let csv = generate_csv(&self.state);
+
+        let result = ParseResult {
+            success: true,
+            error: None,
+            record_count: self.state.record_count,
+            device_count: self.state.rows.len(),
+            pass_count,
+            fail_count,
+            yield_pct,
+            lot_id: self.state.lot_id.clone(),
+            wafer_id: self.state.wafer_id.clone(),
+            csv,
+            warnings: self.state.warnings.clone(),
+        };
+
+        serde_json::to_string(&result).unwrap_or_else(|e| {
+            format!(r#"{{"success":false,"error":"Serialization error: {}"}}"#, e)
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    fn run_file(path: &str) -> ParseResult {
+        let data = fs::read(path).expect("read file");
+        do_parse(&data)
+    }
+
+    fn run_file_streaming(path: &str, chunk_size: usize) -> ParseResult {
+        let data = fs::read(path).expect("read file");
+        let mut parser = StdfStreamParser::new();
+        for chunk in data.chunks(chunk_size) {
+            parser.feed(chunk);
+        }
+        let json = parser.finish();
+        serde_json::from_str(&json).expect("parse result json")
+    }
+
+    #[test]
+    fn test_demofile() {
+        let r = run_file("../test-data/demofile.stdf");
+        assert!(r.success, "parse failed: {:?}", r.error);
+        assert!(r.device_count > 0);
+        println!("demofile: {} records, {} devices, {:.1}% yield, lot={}",
+            r.record_count, r.device_count, r.yield_pct, r.lot_id);
+    }
+
+    #[test]
+    fn test_lot2() {
+        let r = run_file("../test-data/lot2.stdf");
+        assert!(r.success);
+        assert!(r.device_count > 0);
+        println!("lot2: {} records, {} devices, {:.1}% yield", r.record_count, r.device_count, r.yield_pct);
+    }
+
+    #[test]
+    fn test_a595() {
+        let r = run_file("../test-data/a595.stdf");
+        assert!(r.success);
+        assert!(r.device_count > 0);
+        println!("a595: {} records, {} devices, {:.1}% yield", r.record_count, r.device_count, r.yield_pct);
+    }
+
+    #[test]
+    fn test_streaming_matches_single_shot() {
+        let single = run_file("../test-data/demofile.stdf");
+        let streamed = run_file_streaming("../test-data/demofile.stdf", 8192);
+        assert_eq!(single.device_count, streamed.device_count, "device count mismatch");
+        assert_eq!(single.record_count, streamed.record_count, "record count mismatch");
+        assert_eq!(single.pass_count, streamed.pass_count, "pass count mismatch");
+        assert_eq!(single.csv.lines().count(), streamed.csv.lines().count(), "csv line count mismatch");
+        println!("streaming matches single-shot: {} devices, {} records", single.device_count, single.record_count);
+    }
+
+    #[test]
+    fn test_streaming_tiny_chunks() {
+        let single = run_file("../test-data/lot2.stdf");
+        let streamed = run_file_streaming("../test-data/lot2.stdf", 37); // weird small chunk
+        assert_eq!(single.device_count, streamed.device_count);
+        assert_eq!(single.record_count, streamed.record_count);
+        println!("tiny chunk streaming ok: {} devices", single.device_count);
+    }
+}
