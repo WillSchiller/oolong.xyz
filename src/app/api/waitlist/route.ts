@@ -1,14 +1,12 @@
 import { Resend } from 'resend'
 import { NextResponse } from 'next/server'
 
-const resend = new Resend(process.env.RESEND_API_KEY)
-
 export async function POST(req: Request) {
   try {
+    const resend = new Resend(process.env.RESEND_API_KEY)
     const { email } = await req.json()
     if (!email) return NextResponse.json({ error: 'Email required' }, { status: 400 })
 
-    // Add to Resend audience
     let audienceId = process.env.RESEND_AUDIENCE_ID
     if (!audienceId) {
       const { data } = await resend.audiences.create({ name: 'Oolong Waitlist' })
@@ -19,7 +17,6 @@ export async function POST(req: Request) {
       await resend.contacts.create({ email, audienceId })
     }
 
-    // Send welcome email
     await resend.emails.send({
       from: 'Oolong <onboarding@resend.dev>',
       to: email,

@@ -1,10 +1,9 @@
 import { Resend } from 'resend'
 import { NextResponse } from 'next/server'
 
-const resend = new Resend(process.env.RESEND_API_KEY)
-
 export async function POST(req: Request) {
   try {
+    const resend = new Resend(process.env.RESEND_API_KEY)
     const { feedback } = await req.json()
     if (!feedback || feedback.toLowerCase() === 'none') {
       return NextResponse.json({ ok: true })
