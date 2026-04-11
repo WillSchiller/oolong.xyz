@@ -2,7 +2,7 @@ import { Resend } from 'resend'
 import { NextResponse } from 'next/server'
 
 const hits = new Map<string, number>()
-const LIMIT = 5
+const LIMIT = 50
 const WINDOW = 3600000 // 1 hour
 
 function checkRate(ip: string): boolean {
