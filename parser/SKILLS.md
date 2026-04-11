@@ -68,6 +68,18 @@ $ wc -l demo.csv
 1495 demo.csv
 ```
 
+## Feedback API
+
+Send feedback or feature requests to the team:
+
+```bash
+curl -X POST https://oolong.xyz/api/feedback \
+  -H "Content-Type: application/json" \
+  -d '{"feedback": "your feedback here"}'
+```
+
+Returns `{"ok": true}`. Feedback is emailed directly to the team.
+
 ## Limitations
 
 - MPR (Multi-Parameter Result) not yet supported
