@@ -28,19 +28,45 @@ type WasmModule = {
   }
 }
 
+// SRI hashes — regenerate after each wasm-pack build:
+//   openssl dgst -sha384 -binary public/wasm/stdf_parser.js | openssl base64 -A
+//   openssl dgst -sha384 -binary public/wasm/stdf_parser_bg.wasm | openssl base64 -A
+const SRI_HASHES = {
+  js: 'Gtec/ip+4oqJbKIdh4pfUQtoljUsNTMsy4I7JWIj25/Y+N8ilz8CPpgcy8RNzvt9',
+  wasm: 'BYVyaCpSli4VxuYEUxvBRmkt17VooijESguNlXQIfLS6Ka+L0rDBDjyLILhde8az',
+}
+
+async function verifyIntegrity(url: string, expectedHash: string): Promise<ArrayBuffer> {
+  const res = await fetch(url)
+  const buffer = await res.arrayBuffer()
+  const hash = await crypto.subtle.digest('SHA-384', buffer)
+  const b64 = btoa(String.fromCharCode(...new Uint8Array(hash)))
+  if (b64 !== expectedHash) {
+    throw new Error(`SRI check failed for ${url}. Expected ${expectedHash}, got ${b64}`)
+  }
+  return buffer
+}
+
 let wasmModule: WasmModule | null = null
 
 async function loadWasm(): Promise<WasmModule> {
   if (wasmModule) return wasmModule
+
+  // Verify JS wrapper integrity, then load it
+  await verifyIntegrity('/wasm/stdf_parser.js', SRI_HASHES.js)
   // @ts-expect-error loaded from public directory at runtime
   const mod = await import(/* webpackIgnore: true */ '/wasm/stdf_parser.js')
-  await mod.default(new URL('/wasm/stdf_parser_bg.wasm', window.location.origin))
+
+  // Verify WASM binary integrity, then init with it
+  const wasmBuffer = await verifyIntegrity('/wasm/stdf_parser_bg.wasm', SRI_HASHES.wasm)
+  await mod.default(new Response(wasmBuffer, { headers: { 'Content-Type': 'application/wasm' } }))
+
   wasmModule = mod
   return mod
 }
 
-const CHUNK_SIZE = 1024 * 1024 // 1MB chunks
-const STREAM_THRESHOLD = 10 * 1024 * 1024 // 10MB — use streaming above this
+const CHUNK_SIZE = 1024 * 1024
+const STREAM_THRESHOLD = 10 * 1024 * 1024
 
 export async function parseStdf(
   file: File,
@@ -51,14 +77,10 @@ export async function parseStdf(
   if (file.size < STREAM_THRESHOLD) {
     const buffer = await file.arrayBuffer()
     const data = new Uint8Array(buffer)
-    console.log('[stdf] single-shot parse, bytes:', data.length, 'first4:', data[0], data[1], data[2], data[3])
     const jsonStr = wasm.parse_stdf(data)
-    const result = JSON.parse(jsonStr)
-    console.log('[stdf] result:', result.success, 'records:', result.record_count, 'devices:', result.device_count)
-    return result
+    return JSON.parse(jsonStr)
   }
 
-  // Streaming parse for large files
   const parser = new wasm.StdfStreamParser()
   try {
     let offset = 0
