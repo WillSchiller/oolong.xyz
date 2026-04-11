@@ -42,3 +42,6 @@ next-env.d.ts
 parser/target/
 parser/.next/
 test-data/
+
+# Local Netlify folder
+.netlify
