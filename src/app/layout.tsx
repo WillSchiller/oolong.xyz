@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Script from "next/script";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -29,18 +28,6 @@ export default function RootLayout({
         <link rel="alternate" hrefLang="en-US" href="https://oolong.xyz" />
         <link rel="alternate" hrefLang="vi" href="https://oolong.xyz/vi" />
         <link rel="alternate" hrefLang="x-default" href="https://oolong.xyz" />
-        <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-NM17H5WWBL"
-          strategy="afterInteractive"
-        />
-        <Script id="gtag-init" strategy="afterInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', 'G-NM17H5WWBL');
-          `}
-        </Script>
       </head>
       <body className="antialiased">
         {children}
