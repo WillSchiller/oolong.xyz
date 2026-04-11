@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { Shield, Code2, Lock, FileCode, ChevronDown, Globe, Database, FileSpreadsheet, BarChart3, Users, ClipboardCheck, Table2 } from 'lucide-react'
 import { DropZone } from '@/components/converter/DropZone'
+import { WaitlistForm } from '@/components/converter/WaitlistForm'
 
 const dropLabels = {
   dropTitle: 'Drop your STDF file here',
@@ -185,10 +186,7 @@ export default function Home() {
         <div className="w-full px-6 sm:px-8 lg:px-12 text-center">
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-black lowercase tracking-tight mb-3">yield dashboards coming soon</h2>
           <p className="text-black/60 mb-10 max-w-md mx-auto">Wafer maps, analytics, and AI-powered anomaly detection.</p>
-          <form className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
-            <input type="email" placeholder="your@email.com" className="flex-1 px-4 py-3 text-sm bg-black/10 border border-black/10 text-black placeholder:text-black/40 rounded-lg focus:outline-none focus:border-black/30" />
-            <button type="submit" className="px-6 py-3 bg-black text-white font-semibold text-sm rounded-lg transition-all hover:scale-105 shadow-lg">Join Waitlist</button>
-          </form>
+          <WaitlistForm buttonText="Join Waitlist" successText="You're on the list. We'll be in touch." placeholder="your@email.com" />
         </div>
       </section>
 

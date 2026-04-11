@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Shield, Code2, Lock, FileCode, ChevronDown, Globe, Database, FileSpreadsheet, BarChart3, Users, ClipboardCheck, Table2 } from 'lucide-react'
 
 import { DropZone } from '@/components/converter/DropZone'
+import { WaitlistForm } from '@/components/converter/WaitlistForm'
 
 const dropLabels = {
   dropTitle: 'Kéo thả file STDF vào đây',
@@ -221,19 +222,7 @@ export default function ViPage() {
           <p className="text-black/60 mb-10 max-w-md mx-auto">
             Wafer map, phân tích, và phát hiện bất thường bằng AI.
           </p>
-          <form className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
-            <input 
-              type="email" 
-              placeholder="email@example.com" 
-              className="flex-1 px-4 py-3 text-sm bg-black/10 border border-black/10 text-black placeholder:text-black/40 rounded-lg focus:outline-none focus:border-black/30 transition-colors" 
-            />
-            <button 
-              type="submit"
-              className="px-6 py-3 bg-black text-white font-semibold text-sm rounded-lg transition-all hover:scale-105 shadow-lg"
-            >
-              Đăng ký
-            </button>
-          </form>
+          <WaitlistForm buttonText="Đăng ký" successText="Bạn đã trong danh sách. Chúng tôi sẽ liên hệ sớm." placeholder="email@example.com" />
         </div>
       </section>
 

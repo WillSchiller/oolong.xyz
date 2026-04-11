@@ -65,8 +65,13 @@ export function DropZone({ labels }: DropZoneProps) {
   }
 
   const submitFeedback = () => {
-    // TODO: send feedback to backend
-    console.log('[feedback]', feedback || '(none)')
+    if (feedback && feedback.toLowerCase() !== 'none') {
+      fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ feedback }),
+      }).catch(() => {})
+    }
     setShowFeedback(false)
     const name = file!.name.replace(/\.(stdf|std)(\.gz)?$/i, '') + '_converted.csv'
     downloadCsv(result!.csv, name)
