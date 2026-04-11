@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "https://oolong.xyz",
     languages: {
-      "en-US": "https://oolong.xyz",
+      "en": "https://oolong.xyz",
       "vi": "https://oolong.xyz/vi",
     },
   },
@@ -24,11 +24,6 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <head>
-        <link rel="alternate" hrefLang="en-US" href="https://oolong.xyz" />
-        <link rel="alternate" hrefLang="vi" href="https://oolong.xyz/vi" />
-        <link rel="alternate" hrefLang="x-default" href="https://oolong.xyz" />
-      </head>
       <body className="antialiased">
         {children}
       </body>
