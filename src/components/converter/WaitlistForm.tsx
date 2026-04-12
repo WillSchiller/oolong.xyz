@@ -30,23 +30,23 @@ export function WaitlistForm({ buttonText, successText, placeholder, locale = 'e
   }
 
   if (status === 'done') {
-    return <p className="text-sm font-medium text-black/70">{successText}</p>
+    return <p className="text-sm text-gray-500">{successText}</p>
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
+    <form onSubmit={submit} className="flex gap-2 max-w-sm mx-auto">
       <input
         type="email"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         placeholder={placeholder}
         required
-        className="flex-1 px-4 py-3 text-sm bg-black/10 border border-black/10 text-black placeholder:text-black/40 rounded-lg focus:outline-none focus:border-black/30"
+        className="flex-1 px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-gray-300 placeholder:text-gray-300"
       />
       <button
         type="submit"
         disabled={status === 'loading'}
-        className="px-6 py-3 bg-black text-white font-semibold text-sm rounded-lg transition-all hover:scale-105 shadow-lg disabled:opacity-50"
+        className="px-4 py-2 bg-[#111] text-white text-sm font-medium rounded-lg hover:bg-black transition-colors disabled:opacity-50"
       >
         {status === 'loading' ? '...' : buttonText}
       </button>
