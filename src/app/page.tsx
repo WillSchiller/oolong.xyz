@@ -59,10 +59,8 @@ export default function Home() {
             <span className="text-lg font-bold tracking-tight text-white">Oolong.xyz</span>
           </div>
           <div className="flex items-center gap-4">
-            <Link href="/vi" className="flex items-center gap-1.5 text-sm text-white/60 hover:text-white transition-colors px-3 py-1.5 rounded-lg hover:bg-white/10">
-              <Globe className="w-4 h-4" />
-              <span>Tiếng Việt</span>
-            </Link>
+            <Link href="/vi" className="text-sm text-white/60 hover:text-white transition-colors">VI</Link>
+            <Link href="/zh-tw" className="text-sm text-white/60 hover:text-white transition-colors">繁中</Link>
             <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-white text-black rounded-lg font-semibold text-sm transition-all hover:scale-105">
               GitHub
             </a>
@@ -199,7 +197,8 @@ export default function Home() {
           </div>
           <div className="text-sm text-white/60">The Most Private STDF Converter Ever Built</div>
           <div className="flex items-center gap-4">
-            <Link href="/vi" className="text-sm text-white/60 hover:text-white transition-colors flex items-center gap-1.5"><Globe className="w-4 h-4" /> Tiếng Việt</Link>
+            <Link href="/vi" className="text-sm text-white/60 hover:text-white transition-colors">Tiếng Việt</Link>
+            <Link href="/zh-tw" className="text-sm text-white/60 hover:text-white transition-colors">繁體中文</Link>
             <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="text-sm text-white/60 hover:text-white transition-colors">GitHub</a>
             <a href="#" className="text-sm text-white/60 hover:text-white transition-colors">Twitter</a>
           </div>

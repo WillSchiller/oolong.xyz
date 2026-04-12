@@ -5,6 +5,7 @@
     <loc>https://oolong.xyz</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://oolong.xyz"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://oolong.xyz/vi"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://oolong.xyz/zh-tw"/>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -12,6 +13,15 @@
     <loc>https://oolong.xyz/vi</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://oolong.xyz"/>
     <xhtml:link rel="alternate" hreflang="vi" href="https://oolong.xyz/vi"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://oolong.xyz/zh-tw"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://oolong.xyz/zh-tw</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://oolong.xyz"/>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://oolong.xyz/vi"/>
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://oolong.xyz/zh-tw"/>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>

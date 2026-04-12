@@ -13,6 +13,7 @@ export const metadata: Metadata = {
     languages: {
       "en": "https://oolong.xyz",
       "vi": "https://oolong.xyz/vi",
+      "zh-TW": "https://oolong.xyz/zh-tw",
     },
   },
 };
