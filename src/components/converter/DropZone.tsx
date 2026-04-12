@@ -197,16 +197,7 @@ export function DropZone({ labels }: DropZoneProps) {
         </div>
       )}
 
-      {status === 'done' && !showFeedback && !showDashboard && (
-        <button
-          onClick={() => setShowDashboard(true)}
-          className="mt-3 text-[13px] text-black/40 hover:text-black/70 transition-colors"
-        >
-          View dashboard →
-        </button>
-      )}
-
-      {showDashboard && result && (
+      {status === 'done' && result && (
         <div className="mt-8">
           <Dashboard csv={result.csv} />
         </div>
