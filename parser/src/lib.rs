@@ -237,6 +237,70 @@ fn parse_ftr(cursor: &mut Cursor, state: &mut ParserState, rec_end: usize) {
     cursor.pos = rec_end;
 }
 
+fn parse_mpr(cursor: &mut Cursor, state: &mut ParserState, rec_end: usize) {
+    let test_num = cursor.u32().unwrap_or(0);
+    let _head_num = cursor.u8().unwrap_or(0);
+    let site_num = cursor.u8().unwrap_or(0);
+    let test_flg = cursor.u8().unwrap_or(0);
+    let _parm_flg = cursor.u8().unwrap_or(0);
+    let rtn_icnt = cursor.u16().unwrap_or(0) as usize;
+    let rslt_cnt = cursor.u16().unwrap_or(0) as usize;
+
+    // RTN_STAT: array of nibbles (rtn_icnt nibbles, packed 2 per byte)
+    let rtn_stat_bytes = (rtn_icnt + 1) / 2;
+    cursor.pos = (cursor.pos + rtn_stat_bytes).min(rec_end);
+
+    // RTN_RSLT: array of R4 (rslt_cnt floats)
+    let mut results = Vec::with_capacity(rslt_cnt);
+    for _ in 0..rslt_cnt {
+        if cursor.pos + 4 > rec_end { break; }
+        results.push(cursor.f32().unwrap_or(0.0));
+    }
+
+    // TEST_TXT
+    let test_txt = if cursor.pos < rec_end {
+        cursor.stdf_string().unwrap_or_default()
+    } else {
+        String::new()
+    };
+
+    let pass = (test_flg & 0x80) == 0;
+    let result_valid = (test_flg & 0x10) == 0;
+
+    if let Some(dev) = state.active_devices.get_mut(&site_num) {
+        if rslt_cnt == 1 {
+            // Single result — treat like PTR
+            let name = if test_txt.is_empty() { format!("MPR_{}", test_num) } else { test_txt.clone() };
+            state.all_test_names.entry(test_num).or_insert(name.clone());
+            dev.tests.insert(test_num, TestResult {
+                test_num,
+                test_name: name,
+                result: if result_valid { results.first().copied() } else { None },
+                pass: Some(pass),
+            });
+        } else {
+            // Multiple results — one column per result index
+            for (i, &val) in results.iter().enumerate() {
+                let sub_num = test_num * 1000 + i as u32;
+                let name = if test_txt.is_empty() {
+                    format!("MPR_{}_{}", test_num, i)
+                } else {
+                    format!("{}_{}", test_txt, i)
+                };
+                state.all_test_names.entry(sub_num).or_insert(name.clone());
+                dev.tests.insert(sub_num, TestResult {
+                    test_num: sub_num,
+                    test_name: name,
+                    result: if result_valid { Some(val) } else { None },
+                    pass: Some(pass),
+                });
+            }
+        }
+    }
+
+    cursor.pos = rec_end;
+}
+
 fn parse_prr(cursor: &mut Cursor, state: &mut ParserState, _rec_end: usize) {
     let _head_num = cursor.u8().unwrap_or(0);
     let site_num = cursor.u8().unwrap_or(0);
@@ -315,6 +379,7 @@ fn process_records(data: &[u8], state: &mut ParserState) -> usize {
             (2, 10) => parse_wir(&mut cursor, state, rec_end),
             (5, 10) => parse_pir(&mut cursor, state),
             (15, 10) => parse_ptr(&mut cursor, state, rec_end),
+            (15, 15) => parse_mpr(&mut cursor, state, rec_end),
             (15, 20) => parse_ftr(&mut cursor, state, rec_end),
             (5, 20) => parse_prr(&mut cursor, state, rec_end),
             _ => {}
@@ -405,7 +470,10 @@ fn do_parse(data: &[u8]) -> ParseResult {
     };
 
     let mut state = ParserState::default();
-    process_records(&data, &mut state);
+    let consumed = process_records(&data, &mut state);
+    if consumed < data.len() && data.len() > 4 {
+        state.warnings.push("File appears truncated".into());
+    }
 
     let pass_count = state.rows.iter().filter(|r| r.pass_fail == "P").count();
     let fail_count = state.rows.len() - pass_count;
@@ -605,9 +673,118 @@ mod tests {
     #[test]
     fn test_streaming_tiny_chunks() {
         let single = run_file("../test-data/lot2.stdf");
-        let streamed = run_file_streaming("../test-data/lot2.stdf", 37); // weird small chunk
+        let streamed = run_file_streaming("../test-data/lot2.stdf", 37);
         assert_eq!(single.device_count, streamed.device_count);
         assert_eq!(single.record_count, streamed.record_count);
         println!("tiny chunk streaming ok: {} devices", single.device_count);
+    }
+
+    #[test]
+    fn test_big_endian_demofile() {
+        let r = run_file("../test-data/demofile.stdf");
+        assert!(r.success);
+        assert!(!r.lot_id.is_empty(), "LOT_ID should not be empty for big-endian file");
+        assert!(!r.wafer_id.is_empty(), "WAFER_ID should not be empty");
+        assert!(r.device_count > 1000);
+        println!("big-endian: lot={}, wafer={}, {} devices", r.lot_id, r.wafer_id, r.device_count);
+    }
+
+    #[test]
+    fn test_mpr_ayad() {
+        let r = run_file("../test-data/ayad_ws.stdf");
+        assert!(r.success);
+        assert_eq!(r.device_count, 140);
+        let col_count = r.csv.lines().next().unwrap().split(',').count();
+        assert!(col_count > 326, "MPR should add columns beyond PTR-only count of 326, got {}", col_count);
+        println!("ayad MPR: {} devices, {} columns", r.device_count, col_count);
+    }
+
+    #[test]
+    fn test_mpr_main_lot() {
+        let r = run_file("../test-data/main_Lot_1_Jan_12_17h35m56s.stdf");
+        assert!(r.success);
+        assert_eq!(r.device_count, 4);
+        assert_eq!(r.pass_count, 2);
+        assert_eq!(r.fail_count, 2);
+        let col_count = r.csv.lines().next().unwrap().split(',').count();
+        println!("main_lot MPR: {} devices, {} columns, lot={}", r.device_count, col_count, r.lot_id);
+    }
+
+    #[test]
+    fn test_multisite_rabbi() {
+        let r = run_file("../test-data/rabbi.stdf");
+        assert!(r.success);
+        assert_eq!(r.device_count, 400);
+        assert!(r.pass_count >= 398);
+        // Verify multiple sites present in CSV
+        let sites: std::collections::HashSet<String> = r.csv.lines().skip(1)
+            .filter_map(|line| line.split(',').nth(8).map(String::from))
+            .collect();
+        assert!(sites.len() > 1, "should have multiple sites, got {:?}", sites);
+        println!("rabbi multi-site: {} devices, sites={:?}", r.device_count, sites);
+    }
+
+    #[test]
+    fn test_big_endian_gx36() {
+        let r = run_file("../test-data/TEST_FT_GX36_A2_FT_E_02032013_0230.stdf");
+        assert!(r.success);
+        assert_eq!(r.device_count, 3);
+        assert_eq!(r.pass_count, 3);
+        println!("GX36 big-endian: {} devices, {} columns", r.device_count, r.csv.lines().next().unwrap().split(',').count());
+    }
+
+    #[test]
+    fn test_gzip_lot2() {
+        let r = run_file("../test-data/lot2.stdf.gz");
+        let r_plain = run_file("../test-data/lot2.stdf");
+        assert!(r.success);
+        assert_eq!(r.device_count, r_plain.device_count, "gzip should match plain");
+        assert_eq!(r.record_count, r_plain.record_count);
+        println!("gzip: matches plain, {} devices", r.device_count);
+    }
+
+    #[test]
+    fn test_minimal_file() {
+        let r = run_file("../test-data/test.stdf");
+        assert!(r.success);
+        assert_eq!(r.device_count, 0);
+        println!("minimal 33-byte file: {} records, no crash", r.record_count);
+    }
+
+    #[test]
+    fn test_malformed_spreadsheet14() {
+        let r = run_file("../test-data/spreadsheet14.stdf");
+        assert!(r.success);
+        assert_eq!(r.device_count, 4);
+        assert_eq!(r.pass_count, 4);
+        println!("spreadsheet14 (edge case): {} devices, lot={}", r.device_count, r.lot_id);
+    }
+
+    #[test]
+    fn test_truncated_file() {
+        // Take first 1000 bytes of a real file
+        let data = fs::read("../test-data/lot2.stdf").expect("read");
+        let truncated = &data[..1000];
+        let r = do_parse(truncated);
+        assert!(r.success, "truncated files should still succeed");
+        assert!(r.warnings.iter().any(|w| w.contains("truncated")), "should warn about truncation");
+        println!("truncated: {} records parsed before truncation", r.record_count);
+    }
+
+    #[test]
+    fn test_empty_input() {
+        let r = do_parse(&[]);
+        assert!(r.success);
+        assert_eq!(r.device_count, 0);
+        assert_eq!(r.record_count, 0);
+    }
+
+    #[test]
+    fn test_csv_no_empty_lot_for_files_with_mir() {
+        // lot2 and a595 should have non-empty LOT_ID
+        let r = run_file("../test-data/lot2.stdf");
+        assert!(!r.lot_id.is_empty(), "lot2 should have LOT_ID");
+        let r = run_file("../test-data/a595.stdf");
+        assert!(!r.lot_id.is_empty(), "a595 should have LOT_ID");
     }
 }
