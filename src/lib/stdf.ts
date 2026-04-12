@@ -33,7 +33,7 @@ type WasmModule = {
 //   openssl dgst -sha384 -binary public/wasm/stdf_parser_bg.wasm | openssl base64 -A
 const SRI_HASHES = {
   js: 'Gtec/ip+4oqJbKIdh4pfUQtoljUsNTMsy4I7JWIj25/Y+N8ilz8CPpgcy8RNzvt9',
-  wasm: 'IoLawvXIKX+t43W3ubaT2aAnESGhCfUFTlZhbyLFDqLau4LTUjNneOCtaC9wqtiM',
+  wasm: 'M3iEc+UrcltTMy9hsaknm56/axaJgnUJN7RDwIRbCYMpug+H10W0jvKT4rqnJOGo',
 }
 
 async function verifyIntegrity(url: string, expectedHash: string): Promise<ArrayBuffer> {

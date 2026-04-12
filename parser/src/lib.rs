@@ -26,6 +26,9 @@ struct ParserState {
     active_devices: BTreeMap<u8, DeviceContext>,
     rows: Vec<DeviceRow>,
     all_test_names: BTreeMap<u32, String>,
+    test_units: BTreeMap<u32, String>,
+    test_lo_limit: BTreeMap<u32, f32>,
+    test_hi_limit: BTreeMap<u32, f32>,
     record_count: usize,
     warnings: Vec<String>,
     buffer: Vec<u8>,
@@ -179,6 +182,15 @@ fn parse_ptr(cursor: &mut Cursor, state: &mut ParserState, rec_end: usize) {
     let _parm_flg = cursor.u8().unwrap_or(0);
     let result = cursor.f32().unwrap_or(0.0);
     let test_txt = cursor.stdf_string().unwrap_or_default();
+    // ALARM_ID(Cn), OPT_FLAG(B1), RES_SCAL(I1), LLM_SCAL(I1), HLM_SCAL(I1), LO_LIMIT(R4), HI_LIMIT(R4), UNITS(Cn)
+    let _alarm_id = if cursor.pos < rec_end { cursor.stdf_string().unwrap_or_default() } else { String::new() };
+    let opt_flag = if cursor.pos < rec_end { cursor.u8().unwrap_or(0xFF) } else { 0xFF };
+    let _res_scal = if cursor.pos < rec_end { cursor.u8().unwrap_or(0) } else { 0 };
+    let _llm_scal = if cursor.pos < rec_end { cursor.u8().unwrap_or(0) } else { 0 };
+    let _hlm_scal = if cursor.pos < rec_end { cursor.u8().unwrap_or(0) } else { 0 };
+    let lo_limit = if cursor.pos + 4 <= rec_end { cursor.f32() } else { None };
+    let hi_limit = if cursor.pos + 4 <= rec_end { cursor.f32() } else { None };
+    let units = if cursor.pos < rec_end { cursor.stdf_string().unwrap_or_default() } else { String::new() };
 
     let name = if test_txt.is_empty() {
         format!("TEST_{}", test_num)
@@ -198,6 +210,22 @@ fn parse_ptr(cursor: &mut Cursor, state: &mut ParserState, rec_end: usize) {
     };
 
     state.all_test_names.entry(test_num).or_insert(full_name.clone());
+
+    // Store limits and units (only once per test_num, from first PTR seen)
+    if !units.is_empty() {
+        state.test_units.entry(test_num).or_insert(units);
+    }
+    // OPT_FLAG bit 0: 0=lo_limit valid, bit 1: 0=hi_limit valid
+    if let Some(lo) = lo_limit {
+        if (opt_flag & 0x10) == 0 {
+            state.test_lo_limit.entry(test_num).or_insert(lo);
+        }
+    }
+    if let Some(hi) = hi_limit {
+        if (opt_flag & 0x20) == 0 {
+            state.test_hi_limit.entry(test_num).or_insert(hi);
+        }
+    }
 
     let pass = (test_flg & 0x80) == 0;
     let result_valid = (test_flg & 0x10) == 0;
@@ -410,6 +438,39 @@ fn generate_csv(state: &ParserState) -> String {
         }
     }
     csv.push('\n');
+
+    // Units row
+    let has_units = test_nums.iter().any(|tn| state.test_units.contains_key(tn));
+    if has_units {
+        csv.push_str(",,,,,,,,,UNITS");
+        for tn in &test_nums {
+            csv.push(',');
+            if let Some(u) = state.test_units.get(tn) { csv.push_str(&escape_csv(u)); }
+        }
+        csv.push('\n');
+    }
+
+    // LO_LIMIT row
+    let has_lo = test_nums.iter().any(|tn| state.test_lo_limit.contains_key(tn));
+    if has_lo {
+        csv.push_str(",,,,,,,,,LO_LIMIT");
+        for tn in &test_nums {
+            csv.push(',');
+            if let Some(lo) = state.test_lo_limit.get(tn) { csv.push_str(&format!("{}", lo)); }
+        }
+        csv.push('\n');
+    }
+
+    // HI_LIMIT row
+    let has_hi = test_nums.iter().any(|tn| state.test_hi_limit.contains_key(tn));
+    if has_hi {
+        csv.push_str(",,,,,,,,,HI_LIMIT");
+        for tn in &test_nums {
+            csv.push(',');
+            if let Some(hi) = state.test_hi_limit.get(tn) { csv.push_str(&format!("{}", hi)); }
+        }
+        csv.push('\n');
+    }
 
     for row in &state.rows {
         csv.push_str(&escape_csv(&row.lot_id));
