@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef } from 'react'
 import { Upload, Check, Loader2, AlertTriangle } from 'lucide-react'
 import { parseStdf, downloadCsv, type ParseResult, type ProgressInfo } from '@/lib/stdf'
+import { Dashboard } from '@/components/charts/Dashboard'
 
 interface DropZoneProps {
   labels: {
@@ -30,6 +31,7 @@ export function DropZone({ labels }: DropZoneProps) {
   const [progress, setProgress] = useState<ProgressInfo | null>(null)
   const [showFeedback, setShowFeedback] = useState(false)
   const [feedback, setFeedback] = useState('')
+  const [showDashboard, setShowDashboard] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const handleFile = useCallback(async (f: File) => {
@@ -83,6 +85,7 @@ export function DropZone({ labels }: DropZoneProps) {
     setStatus('idle')
     setResult(null)
     setErrorMsg('')
+    setShowDashboard(false)
   }
 
   return (
@@ -191,6 +194,21 @@ export function DropZone({ labels }: DropZoneProps) {
           >
             {labels.dropAnother}
           </button>
+        </div>
+      )}
+
+      {status === 'done' && !showFeedback && !showDashboard && (
+        <button
+          onClick={() => setShowDashboard(true)}
+          className="mt-3 text-[13px] text-black/40 hover:text-black/70 transition-colors"
+        >
+          View dashboard →
+        </button>
+      )}
+
+      {showDashboard && result && (
+        <div className="mt-8">
+          <Dashboard csv={result.csv} />
         </div>
       )}
 
