@@ -288,10 +288,16 @@ fn process_records(data: &[u8], state: &mut ParserState) -> usize {
     while cursor.remaining() >= 4 {
         let header_pos = cursor.pos;
 
-        // Peek at record length to see if we have the full record
-        let rec_len = cursor.u16().unwrap_or(0) as usize;
+        let mut rec_len = cursor.u16().unwrap_or(0) as usize;
         let rec_typ = cursor.u8().unwrap_or(0);
         let rec_sub = cursor.u8().unwrap_or(0);
+
+        // FAR record: if rec_len looks wrong, try the other endianness
+        if state.record_count == 0 && rec_typ == 0 && rec_sub == 10 && rec_len != 2 {
+            rec_len = (rec_len >> 8) | ((rec_len & 0xFF) << 8);
+            cursor.little_endian = false;
+            state.little_endian = false;
+        }
 
         let rec_end = cursor.pos + rec_len;
 
