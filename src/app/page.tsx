@@ -71,7 +71,7 @@ export default function Home() {
       </nav>
 
       {/* Hero */}
-      <section className="relative h-screen flex flex-col justify-center pt-16" style={{ backgroundColor: '#E8D5FF' }}>
+      <section className="relative min-h-screen flex flex-col justify-center pt-16 pb-16" style={{ backgroundColor: '#E8D5FF' }}>
         <div className="w-full px-6 sm:px-8 lg:px-12">
           <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center max-w-7xl mx-auto">
             <div>
