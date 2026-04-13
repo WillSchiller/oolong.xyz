@@ -59,6 +59,7 @@ export default function Home() {
             <span className="text-lg font-bold tracking-tight text-white">Oolong.xyz</span>
           </div>
           <div className="flex items-center gap-4">
+            <Link href="/compare" className="text-sm text-white/60 hover:text-white transition-colors">Compare</Link>
             <Link href="/vi" className="text-sm text-white/60 hover:text-white transition-colors">VI</Link>
             <Link href="/zh-tw" className="text-sm text-white/60 hover:text-white transition-colors">繁中</Link>
             <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-white text-black rounded-lg font-semibold text-sm transition-all hover:scale-105">
