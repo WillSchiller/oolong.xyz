@@ -78,18 +78,19 @@ export function WaferMap({ devices, colorBy }: WaferMapProps) {
     const cy = size / 2
     const waferRadius = drawSize / 2
 
-    // D3 scales: die coords → pixel coords
+    // Uniform scale — fit the larger axis to the wafer, center the smaller
+    const maxRange = Math.max(layout.rangeX, layout.rangeY) + 1
+    const pixelsPerDie = (waferRadius * 1.84) / maxRange
+
     const scaleX = d3.scaleLinear()
       .domain([layout.minX - 0.5, layout.maxX + 0.5])
-      .range([cx - waferRadius * 0.92, cx + waferRadius * 0.92])
+      .range([cx - (layout.rangeX + 1) * pixelsPerDie / 2, cx + (layout.rangeX + 1) * pixelsPerDie / 2])
 
     const scaleY = d3.scaleLinear()
       .domain([layout.minY - 0.5, layout.maxY + 0.5])
-      .range([cy - waferRadius * 0.92, cy + waferRadius * 0.92])
+      .range([cy - (layout.rangeY + 1) * pixelsPerDie / 2, cy + (layout.rangeY + 1) * pixelsPerDie / 2])
 
-    const dieW = Math.abs(scaleX(1) - scaleX(0)) * 0.9
-    const dieH = Math.abs(scaleY(1) - scaleY(0)) * 0.9
-    const dieSize = Math.max(1.5, Math.min(dieW, dieH))
+    const dieSize = Math.max(1.5, pixelsPerDie * 0.88)
 
     // Clear
     ctx.clearRect(0, 0, size, size)
