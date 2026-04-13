@@ -33,7 +33,7 @@ export async function POST(req: Request) {
       from: 'Oolong Feedback <onboarding@resend.dev>',
       to: process.env.FEEDBACK_EMAIL!,
       subject: 'STDF Converter Feedback',
-      html: `<p>${feedback.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>`,
+      text: String(feedback).slice(0, 2000),
     })
 
     return NextResponse.json({ ok: true })
