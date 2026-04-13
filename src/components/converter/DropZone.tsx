@@ -105,14 +105,14 @@ export function DropZone({ labels, onComplete }: DropZoneProps) {
         onDragOver={(e) => { e.preventDefault(); setIsDragging(true) }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
-        className={`border-2 border-dashed rounded-xl transition-all duration-200 p-10 md:p-14 text-center ${
+        className={`border rounded-xl transition-all duration-200 p-10 md:p-14 text-center backdrop-blur-sm ${
           isDragging
-            ? 'border-black/40 bg-black/10'
+            ? 'border-neutral-300 bg-neutral-100'
             : status === 'done'
-              ? 'border-green-700/30 bg-green-900/10'
+              ? 'border-emerald-200 bg-emerald-50'
               : status === 'error'
-                ? 'border-red-700/30 bg-red-900/10'
-                : 'border-black/15 hover:border-black/30 bg-black/5'
+                ? 'border-red-200 bg-red-50'
+                : 'border-neutral-200 hover:border-neutral-300 bg-white'
         }`}
       >
         <input
