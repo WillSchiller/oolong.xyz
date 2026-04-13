@@ -33,7 +33,6 @@ export function DropZone({ labels, onComplete }: DropZoneProps) {
   const [showFeedback, setShowFeedback] = useState(false)
   const [feedback, setFeedback] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
-  const folderRef = useRef<HTMLInputElement>(null)
 
   const handleFiles = useCallback(async (incomingFiles: File[]) => {
     setFiles(incomingFiles)
@@ -63,46 +62,11 @@ export function DropZone({ labels, onComplete }: DropZoneProps) {
     }
   }, [onComplete])
 
-  const handleDrop = useCallback(async (e: React.DragEvent) => {
+  const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault()
     setIsDragging(false)
-    const items = Array.from(e.dataTransfer.items)
-    const stdfFiles: File[] = []
-
-    async function walkEntry(entry: FileSystemEntry) {
-      if (entry.isFile) {
-        const file = await new Promise<File>((resolve) =>
-          (entry as FileSystemFileEntry).file(resolve)
-        )
-        const lower = file.name.toLowerCase()
-        if (lower.endsWith('.stdf') || lower.endsWith('.std') || lower.endsWith('.stdf.gz')) {
-          stdfFiles.push(file)
-        }
-      } else if (entry.isDirectory) {
-        const reader = (entry as FileSystemDirectoryEntry).createReader()
-        const entries = await new Promise<FileSystemEntry[]>((resolve) =>
-          reader.readEntries(resolve)
-        )
-        for (const child of entries) await walkEntry(child)
-      }
-    }
-
-    for (const item of items) {
-      const entry = item.webkitGetAsEntry?.()
-      if (entry) {
-        await walkEntry(entry)
-      } else if (item.kind === 'file') {
-        const file = item.getAsFile()
-        if (file) {
-          const lower = file.name.toLowerCase()
-          if (lower.endsWith('.stdf') || lower.endsWith('.std') || lower.endsWith('.stdf.gz')) {
-            stdfFiles.push(file)
-          }
-        }
-      }
-    }
-
-    if (stdfFiles.length > 0) handleFiles(stdfFiles)
+    const f = e.dataTransfer.files[0]
+    if (f) handleFiles([f])
   }, [handleFiles])
 
   const handleDownload = () => {
@@ -154,26 +118,10 @@ export function DropZone({ labels, onComplete }: DropZoneProps) {
           ref={inputRef}
           type="file"
           accept=".stdf,.std,.gz"
-          multiple
           className="hidden"
           onChange={(e) => {
             const uploadedFiles = Array.from(e.target.files || [])
             if (uploadedFiles.length > 0) handleFiles(uploadedFiles)
-          }}
-        />
-        <input
-          ref={folderRef}
-          type="file"
-          // @ts-expect-error webkitdirectory is non-standard but works in Chrome/Edge
-          webkitdirectory=""
-          className="hidden"
-          onChange={(e) => {
-            const allFiles = Array.from(e.target.files || [])
-            const stdfFiles = allFiles.filter(f => {
-              const lower = f.name.toLowerCase()
-              return lower.endsWith('.stdf') || lower.endsWith('.std') || lower.endsWith('.stdf.gz')
-            })
-            if (stdfFiles.length > 0) handleFiles(stdfFiles)
           }}
         />
 
@@ -183,15 +131,10 @@ export function DropZone({ labels, onComplete }: DropZoneProps) {
               <Upload className="w-6 h-6 text-black/70" />
             </div>
             <p className="text-lg font-semibold text-black mb-2">{labels.dropTitle}</p>
-            <p className="text-sm text-black/50 mb-4">Drop files or a folder here, or</p>
-            <div className="flex items-center justify-center gap-3">
-              <button onClick={() => inputRef.current?.click()} className="px-4 py-2 text-sm font-medium text-black/70 border border-black/15 rounded-lg hover:border-black/30 transition-colors">
-                Browse files
-              </button>
-              <button onClick={() => folderRef.current?.click()} className="px-4 py-2 text-sm font-medium text-black/70 border border-black/15 rounded-lg hover:border-black/30 transition-colors">
-                Browse folder
-              </button>
-            </div>
+            <p className="text-sm text-black/50 mb-4">{labels.dropSubtitle}</p>
+            <button onClick={() => inputRef.current?.click()} className="px-4 py-2 text-sm font-medium text-black/70 border border-black/15 rounded-lg hover:border-black/30 transition-colors">
+              Browse files
+            </button>
             <p className="text-xs text-black/30 font-mono tracking-wide mt-4">{labels.formats}</p>
           </>
         )}
