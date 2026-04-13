@@ -1,10 +1,12 @@
 'use client'
 
+import { useState, useRef } from 'react'
 import Link from 'next/link'
-import { Shield, Code2, Lock, FileCode, ChevronDown, Globe, Database, FileSpreadsheet, BarChart3, Users, ClipboardCheck, Table2 } from 'lucide-react'
-
+import { Shield, Code2, Lock, FileCode, ChevronDown, Database, FileSpreadsheet, BarChart3, Users, ClipboardCheck, Table2 } from 'lucide-react'
 import { DropZone } from '@/components/converter/DropZone'
 import { WaitlistForm } from '@/components/converter/WaitlistForm'
+import { Dashboard } from '@/components/charts/Dashboard'
+import type { ParseResult } from '@/lib/stdf'
 
 const dropLabels = {
   dropTitle: 'Kéo thả file STDF vào đây',
@@ -22,26 +24,10 @@ const dropLabels = {
 }
 
 const features = [
-  { 
-    icon: Code2,
-    title: 'WASM phía client', 
-    desc: 'Toàn bộ phân tích trong WebAssembly bên trong trình duyệt. Không có dữ liệu nào chạm server.' 
-  },
-  { 
-    icon: Shield,
-    title: 'CSP chặn mạng', 
-    desc: 'Content Security Policy chặn TẤT CẢ request đi ra. Do trình duyệt thực thi, xác minh được.' 
-  },
-  { 
-    icon: Lock,
-    title: 'Mã nguồn mở', 
-    desc: 'Toàn bộ mã trên GitHub theo giấy phép MIT. Đọc, build, hoặc tự host.' 
-  },
-  { 
-    icon: FileCode,
-    title: 'SRI xác minh', 
-    desc: 'Hash SRI đảm bảo trình duyệt từ chối mọi script bị thay đổi.' 
-  },
+  { icon: Code2, title: 'WASM phía client', desc: 'Toàn bộ phân tích trong WebAssembly bên trong trình duyệt. Không có dữ liệu nào chạm server.' },
+  { icon: Shield, title: 'CSP chặn mạng', desc: 'Content Security Policy chặn TẤT CẢ request đi ra. Do trình duyệt thực thi, xác minh được.' },
+  { icon: Lock, title: 'Mã nguồn mở', desc: 'Toàn bộ mã trên GitHub theo giấy phép MIT. Đọc, build, hoặc tự host.' },
+  { icon: FileCode, title: 'SRI xác minh', desc: 'Hash SRI đảm bảo trình duyệt từ chối mọi script bị thay đổi.' },
 ]
 
 const stats = [
@@ -65,79 +51,105 @@ const faqs = [
   { q: 'File nén?', a: '.stdf.gz được hỗ trợ. Tự động phát hiện và giải nén.' },
 ]
 
-
-
 export default function ViPage() {
+  const [results, setResults] = useState<{file: File, result: ParseResult}[] | null>(null)
+  const dashboardRef = useRef<HTMLElement>(null)
+
   return (
     <div className="min-h-screen bg-white text-gray-900" lang="vi">
-      {/* Nav */}
       <nav className="fixed top-0 left-0 right-0 z-50 bg-black border-b border-white/10">
-        <div className="w-full px-6 sm:px-8 lg:px-12 h-16 flex items-center justify-between">
+        <div className="w-full px-6 sm:px-8 lg:px-12 h-14 flex items-center justify-between max-w-6xl mx-auto">
           <div className="flex items-center gap-3">
-            <img src="/logothick.png" alt="OOLONG" className="w-10 h-10 object-contain" />
-            <span className="text-lg font-bold tracking-tight text-white">Oolong.xyz</span>
+            <img src="/logothick.png" alt="OOLONG" className="w-8 h-8 object-contain" />
+            <span className="text-sm font-semibold text-white tracking-tight">OOLONG</span>
+            <span className="hidden sm:inline-block relative text-[10px] font-mono text-white/30 cursor-help group">
+              sha256:7a3f…d2e1
+              <span className="absolute top-1/2 -translate-y-1/2 left-full pl-2 opacity-0 group-hover:opacity-100 transition-opacity z-50">
+                <span className="block px-2 py-1 bg-white text-black text-[10px] font-mono whitespace-nowrap">
+                  sha256:7a3f8c9e2d4b1f6a0e5c8d3b7f1a4e9c2d6b0f3a7c1e5d9b4f8a2c6e0d3b7f1a5d2e1
+                </span>
+              </span>
+            </span>
           </div>
-          <div className="flex items-center gap-4">
-            <Link
-              href="/"
-              className="flex items-center gap-1.5 text-sm text-white/60 hover:text-white transition-colors px-3 py-1.5 rounded-lg hover:bg-white/10"
-            >
-              <Globe className="w-4 h-4" />
-              <span>English</span>
-            </Link>
-            <a
-              href="https://github.com" 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              className="px-4 py-2 bg-white text-black rounded-lg font-semibold text-sm transition-all hover:scale-105"
-            >
-              GitHub
-            </a>
+          <div className="flex items-center gap-5">
+            <Link href="/compare" className="text-xs text-white/40 hover:text-white transition-colors">So sánh</Link>
+            <Link href="/" className="text-xs text-white/40 hover:text-white transition-colors">EN</Link>
+            <Link href="/zh-tw" className="text-xs text-white/40 hover:text-white transition-colors">繁中</Link>
+            <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="text-xs text-white/40 hover:text-white transition-colors">GitHub</a>
           </div>
         </div>
       </nav>
 
-      {/* Hero */}
-      <section className="relative min-h-screen flex flex-col justify-center pt-16 pb-16" style={{ backgroundColor: '#E8D5FF' }}>
-        <div className="w-full px-6 sm:px-8 lg:px-12">
-          <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center max-w-7xl mx-auto">
-            <div>
-              <div className="flex items-center gap-2 mb-6">
-                <div className="w-2 h-2 bg-green-600 rounded-full" />
-                <span className="text-xs font-medium text-black/50 uppercase tracking-wider">Sẵn sàng chuyển đổi</span>
+      <section className="relative min-h-screen flex flex-col justify-center pt-24 pb-20 overflow-hidden bg-white">
+        <svg className="absolute inset-0 w-full h-full pointer-events-none text-neutral-900">
+          <defs>
+            <clipPath id="wafer-clip-vi">
+              <circle cx="50%" cy="45%" r="38%" />
+            </clipPath>
+          </defs>
+          <g clipPath="url(#wafer-clip-vi)" opacity="0.04">
+            {Array.from({ length: 40 }, (_, row) =>
+              Array.from({ length: 40 }, (_, col) => {
+                const cx = col * 2.5 + 1.25
+                const cy = row * 2.5 + 1.25
+                return <rect key={`${row}-${col}`} x={`${cx}%`} y={`${cy}%`} width="2%" height="2%" rx="0.3" fill="currentColor" />
+              })
+            )}
+          </g>
+          <circle cx="50%" cy="45%" r="38%" fill="none" stroke="currentColor" strokeWidth="0.5" opacity="0.04" />
+          <g clipPath="url(#wafer-clip-vi)">
+            <rect x="56.25%" y="36.25%" width="2%" height="2%" rx="0.3" fill="#10B981" opacity="0.28" />
+            <rect x="31.25%" y="56.25%" width="2%" height="2%" rx="0.3" fill="#10B981" opacity="0.22" />
+            <rect x="41.25%" y="16.25%" width="2%" height="2%" rx="0.3" fill="#10B981" opacity="0.3" />
+            <rect x="66.25%" y="51.25%" width="2%" height="2%" rx="0.3" fill="#10B981" opacity="0.25" />
+            <rect x="46.25%" y="46.25%" width="2%" height="2%" rx="0.3" fill="#10B981" opacity="0.18" />
+          </g>
+        </svg>
+
+        <div className="relative w-full px-6 sm:px-8 lg:px-12">
+          <div className="grid lg:grid-cols-2 gap-16 lg:gap-20 items-start max-w-6xl mx-auto">
+            <div className="pt-8">
+              <div className="inline-flex items-center gap-2 mb-8 px-3 py-1 border border-neutral-200 bg-white/80">
+                <div className="w-1.5 h-1.5 bg-emerald-600 rounded-full" />
+                <span className="text-[11px] font-medium text-neutral-500 uppercase tracking-widest">Sẵn sàng chuyển đổi</span>
               </div>
-              <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black text-black leading-none mb-4">STDF sang CSV</h1>
-              <p className="text-lg sm:text-xl text-black/60 mb-10">Miễn phí · Tức thì · Bảo mật tuyệt đối</p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 pt-8 border-t border-black/10">
-                {stats.map((s) => (
-                  <div key={s.label}>
-                    <div className="text-2xl font-bold font-mono text-black">{s.val}</div>
-                    <div className="text-xs text-black/50 mt-1">{s.label}</div>
+              <h1 className="text-5xl sm:text-6xl lg:text-7xl font-semibold tracking-tight mb-6 text-neutral-900">STDF sang CSV</h1>
+              <p className="text-lg sm:text-xl text-neutral-500 mb-14 font-light">Miễn phí · Tức thì · Bảo mật tuyệt đối</p>
+              <div className="flex flex-wrap border-t border-neutral-200">
+                {stats.map((s, i) => (
+                  <div key={s.label} className={`px-6 py-5 ${i !== 0 ? 'border-l border-neutral-200' : 'pl-0'}`}>
+                    <div className="text-2xl font-medium font-mono text-neutral-900">{s.val}</div>
+                    <div className="text-[10px] text-neutral-400 uppercase tracking-wider mt-1">{s.label}</div>
                   </div>
                 ))}
               </div>
             </div>
-
-            {/* Right: DropZone */}
-            <div className="lg:pl-8">
-              <DropZone labels={dropLabels} />
+            <div className="lg:pt-8">
+              <DropZone labels={dropLabels} onComplete={(res) => {
+                setResults(res)
+                setTimeout(() => dashboardRef.current?.scrollIntoView({ behavior: 'smooth' }), 100)
+              }} />
             </div>
           </div>
         </div>
-
-        {/* Scroll indicator */}
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 hidden lg:flex flex-col items-center gap-2 text-black/30">
-          <span className="text-xs uppercase tracking-widest">Cuộn</span>
-          <ChevronDown className="w-4 h-4 animate-bounce" />
+        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 hidden lg:flex flex-col items-center gap-2 text-neutral-300">
+          <ChevronDown className="w-5 h-5 animate-bounce" />
         </div>
       </section>
 
-      {/* Features */}
-      <section className="py-20 lg:py-32 bg-neutral-50 border-t border-gray-200">
+      {results && results.length > 0 && (
+        <section ref={dashboardRef} className="py-20 lg:py-32 bg-white border-t border-gray-200">
+          <div className="w-full px-6 sm:px-8 lg:px-12 max-w-7xl mx-auto">
+            <Dashboard results={results} />
+          </div>
+        </section>
+      )}
+
+      <section className="py-20 lg:py-32 bg-white border-t border-gray-200">
         <div className="w-full px-6 sm:px-8 lg:px-12">
           <div className="max-w-2xl mb-12">
-            <p className="text-sm text-gray-500 uppercase tracking-wider mb-3">Tại sao kỹ sư tin tưởng</p>
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Dữ liệu không bao giờ rồi trình duyệt</h2>
+            <p className="text-sm text-black/50 uppercase tracking-wider mb-3">Tại sao kỹ sư tin tưởng</p>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-black">Dữ liệu không bao giờ rời trình duyệt</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {features.map((f) => (
@@ -153,17 +165,15 @@ export default function ViPage() {
         </div>
       </section>
 
-      {/* Info Cards */}
       <section className="py-20 lg:py-32 bg-white border-t border-gray-200">
         <div className="w-full px-6 sm:px-8 lg:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* What is STDF */}
             <div className="border border-gray-200 rounded-2xl p-8 lg:p-10">
               <div className="flex items-center gap-4 mb-6">
                 <div className="w-12 h-12 rounded-xl bg-black flex items-center justify-center">
                   <Database className="w-6 h-6 text-white" />
                 </div>
-                <h2 className="text-2xl font-bold">STDF là gì?</h2>
+                <h2 className="text-2xl font-bold text-black">STDF là gì?</h2>
               </div>
               <p className="text-gray-600 leading-relaxed mb-6">
                 STDF (Standard Test Data Format) là định dạng nhị phân tiêu chuẩn ngành bán dẫn để lưu kết quả ATE. Mã hóa nhị phân cho lot, wafer, thiết bị, test tham số, và phân loại bin.
@@ -174,14 +184,12 @@ export default function ViPage() {
                 ))}
               </div>
             </div>
-
-            {/* Why convert */}
             <div className="border border-gray-200 rounded-2xl p-8 lg:p-10">
               <div className="flex items-center gap-4 mb-6">
                 <div className="w-12 h-12 rounded-xl bg-black flex items-center justify-center">
                   <FileSpreadsheet className="w-6 h-6 text-white" />
                 </div>
-                <h2 className="text-2xl font-bold">Tại sao chuyển sang CSV?</h2>
+                <h2 className="text-2xl font-bold text-black">Tại sao chuyển sang CSV?</h2>
               </div>
               <ul className="space-y-4">
                 {useCases.map((item, i) => (
@@ -198,7 +206,6 @@ export default function ViPage() {
         </div>
       </section>
 
-      {/* FAQ */}
       <section className="py-20 lg:py-32 bg-neutral-50 border-t border-gray-200">
         <div className="w-full px-6 sm:px-8 lg:px-12 max-w-4xl mx-auto">
           <h2 className="text-3xl font-bold text-center mb-12">Câu hỏi thường gặp</h2>
@@ -213,20 +220,14 @@ export default function ViPage() {
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="py-20 lg:py-32 border-t border-gray-200" style={{ backgroundColor: '#E8D5FF' }}>
+      <section className="py-20 lg:py-32 border-t border-gray-200" style={{ backgroundColor: '#F0FDF4' }}>
         <div className="w-full px-6 sm:px-8 lg:px-12 text-center">
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-black lowercase tracking-tight mb-3">
-            dashboard yield sắp ra mắt
-          </h2>
-          <p className="text-black/60 mb-10 max-w-md mx-auto">
-            Wafer map, phân tích, và phát hiện bất thường bằng AI.
-          </p>
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-emerald-950 lowercase tracking-tight mb-3">dashboard yield sắp ra mắt</h2>
+          <p className="text-emerald-900/60 mb-10 max-w-md mx-auto">Wafer map, phân tích, và phát hiện bất thường bằng AI.</p>
           <WaitlistForm buttonText="Đăng ký" successText="Bạn đã trong danh sách. Chúng tôi sẽ liên hệ sớm." placeholder="email@example.com" locale="vi" />
         </div>
       </section>
 
-      {/* Footer */}
       <footer className="py-8 border-t border-white/10 bg-black">
         <div className="w-full px-6 sm:px-8 lg:px-12 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
@@ -235,9 +236,9 @@ export default function ViPage() {
           </div>
           <div className="text-sm text-white/60">Công cụ chuyển đổi STDF bảo mật nhất</div>
           <div className="flex items-center gap-4">
-            <Link href="/" className="text-sm text-white/60 hover:text-white transition-colors flex items-center gap-1.5"><Globe className="w-4 h-4" /> English</Link>
+            <Link href="/" className="text-sm text-white/60 hover:text-white transition-colors">English</Link>
+            <Link href="/zh-tw" className="text-sm text-white/60 hover:text-white transition-colors">繁體中文</Link>
             <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="text-sm text-white/60 hover:text-white transition-colors">GitHub</a>
-            <a href="#" className="text-sm text-white/60 hover:text-white transition-colors">Twitter</a>
           </div>
         </div>
       </footer>

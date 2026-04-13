@@ -1,10 +1,12 @@
 'use client'
 
+import { useState, useRef } from 'react'
 import Link from 'next/link'
-import { Shield, Code2, Lock, FileCode, ChevronDown, Globe, Database, FileSpreadsheet, BarChart3, Users, ClipboardCheck, Table2 } from 'lucide-react'
-
+import { Shield, Code2, Lock, FileCode, ChevronDown, Database, FileSpreadsheet, BarChart3, Users, ClipboardCheck, Table2 } from 'lucide-react'
 import { DropZone } from '@/components/converter/DropZone'
 import { WaitlistForm } from '@/components/converter/WaitlistForm'
+import { Dashboard } from '@/components/charts/Dashboard'
+import type { ParseResult } from '@/lib/stdf'
 
 const dropLabels = {
   dropTitle: '將 STDF 檔案拖放到此處',
@@ -50,62 +52,104 @@ const faqs = [
 ]
 
 export default function ZhTwPage() {
+  const [results, setResults] = useState<{file: File, result: ParseResult}[] | null>(null)
+  const dashboardRef = useRef<HTMLElement>(null)
+
   return (
     <div className="min-h-screen bg-white text-gray-900" lang="zh-TW">
-      {/* Nav */}
       <nav className="fixed top-0 left-0 right-0 z-50 bg-black border-b border-white/10">
-        <div className="w-full px-6 sm:px-8 lg:px-12 h-16 flex items-center justify-between">
+        <div className="w-full px-6 sm:px-8 lg:px-12 h-14 flex items-center justify-between max-w-6xl mx-auto">
           <div className="flex items-center gap-3">
-            <img src="/logothick.png" alt="OOLONG" className="w-10 h-10 object-contain" />
-            <span className="text-lg font-bold tracking-tight text-white">Oolong.xyz</span>
+            <img src="/logothick.png" alt="OOLONG" className="w-8 h-8 object-contain" />
+            <span className="text-sm font-semibold text-white tracking-tight">OOLONG</span>
+            <span className="hidden sm:inline-block relative text-[10px] font-mono text-white/30 cursor-help group">
+              sha256:7a3f…d2e1
+              <span className="absolute top-1/2 -translate-y-1/2 left-full pl-2 opacity-0 group-hover:opacity-100 transition-opacity z-50">
+                <span className="block px-2 py-1 bg-white text-black text-[10px] font-mono whitespace-nowrap">
+                  sha256:7a3f8c9e2d4b1f6a0e5c8d3b7f1a4e9c2d6b0f3a7c1e5d9b4f8a2c6e0d3b7f1a5d2e1
+                </span>
+              </span>
+            </span>
           </div>
-          <div className="flex items-center gap-4">
-            <Link href="/" className="flex items-center gap-1.5 text-sm text-white/60 hover:text-white transition-colors px-3 py-1.5 rounded-lg hover:bg-white/10">
-              <Globe className="w-4 h-4" /><span>English</span>
-            </Link>
-            <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-white text-black rounded-lg font-semibold text-sm transition-all hover:scale-105">
-              GitHub
-            </a>
+          <div className="flex items-center gap-5">
+            <Link href="/compare" className="text-xs text-white/40 hover:text-white transition-colors">比較</Link>
+            <Link href="/" className="text-xs text-white/40 hover:text-white transition-colors">EN</Link>
+            <Link href="/vi" className="text-xs text-white/40 hover:text-white transition-colors">VI</Link>
+            <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="text-xs text-white/40 hover:text-white transition-colors">GitHub</a>
           </div>
         </div>
       </nav>
 
-      {/* Hero */}
-      <section className="relative min-h-screen flex flex-col justify-center pt-16 pb-16" style={{ backgroundColor: '#E8D5FF' }}>
-        <div className="w-full px-6 sm:px-8 lg:px-12">
-          <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center max-w-7xl mx-auto">
-            <div>
-              <div className="flex items-center gap-2 mb-6">
-                <div className="w-2 h-2 bg-green-600 rounded-full" />
-                <span className="text-xs font-medium text-black/50 uppercase tracking-wider">準備轉換</span>
+      <section className="relative min-h-screen flex flex-col justify-center pt-24 pb-20 overflow-hidden bg-white">
+        <svg className="absolute inset-0 w-full h-full pointer-events-none text-neutral-900">
+          <defs>
+            <clipPath id="wafer-clip-zh">
+              <circle cx="50%" cy="45%" r="38%" />
+            </clipPath>
+          </defs>
+          <g clipPath="url(#wafer-clip-zh)" opacity="0.04">
+            {Array.from({ length: 40 }, (_, row) =>
+              Array.from({ length: 40 }, (_, col) => {
+                const cx = col * 2.5 + 1.25
+                const cy = row * 2.5 + 1.25
+                return <rect key={`${row}-${col}`} x={`${cx}%`} y={`${cy}%`} width="2%" height="2%" rx="0.3" fill="currentColor" />
+              })
+            )}
+          </g>
+          <circle cx="50%" cy="45%" r="38%" fill="none" stroke="currentColor" strokeWidth="0.5" opacity="0.04" />
+          <g clipPath="url(#wafer-clip-zh)">
+            <rect x="56.25%" y="36.25%" width="2%" height="2%" rx="0.3" fill="#10B981" opacity="0.28" />
+            <rect x="31.25%" y="56.25%" width="2%" height="2%" rx="0.3" fill="#10B981" opacity="0.22" />
+            <rect x="41.25%" y="16.25%" width="2%" height="2%" rx="0.3" fill="#10B981" opacity="0.3" />
+            <rect x="66.25%" y="51.25%" width="2%" height="2%" rx="0.3" fill="#10B981" opacity="0.25" />
+            <rect x="46.25%" y="46.25%" width="2%" height="2%" rx="0.3" fill="#10B981" opacity="0.18" />
+          </g>
+        </svg>
+
+        <div className="relative w-full px-6 sm:px-8 lg:px-12">
+          <div className="grid lg:grid-cols-2 gap-16 lg:gap-20 items-start max-w-6xl mx-auto">
+            <div className="pt-8">
+              <div className="inline-flex items-center gap-2 mb-8 px-3 py-1 border border-neutral-200 bg-white/80">
+                <div className="w-1.5 h-1.5 bg-emerald-600 rounded-full" />
+                <span className="text-[11px] font-medium text-neutral-500 uppercase tracking-widest">準備轉換</span>
               </div>
-              <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black text-black leading-none mb-4">STDF 轉 CSV</h1>
-              <p className="text-lg sm:text-xl text-black/60 mb-10">免費 · 即時 · 可驗證的隱私保護</p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 pt-8 border-t border-black/10">
-                {stats.map((s) => (
-                  <div key={s.label}>
-                    <div className="text-2xl font-bold font-mono text-black">{s.val}</div>
-                    <div className="text-xs text-black/50 mt-1">{s.label}</div>
+              <h1 className="text-5xl sm:text-6xl lg:text-7xl font-semibold tracking-tight mb-6 text-neutral-900">STDF 轉 CSV</h1>
+              <p className="text-lg sm:text-xl text-neutral-500 mb-14 font-light">免費 · 即時 · 可驗證的隱私保護</p>
+              <div className="flex flex-wrap border-t border-neutral-200">
+                {stats.map((s, i) => (
+                  <div key={s.label} className={`px-6 py-5 ${i !== 0 ? 'border-l border-neutral-200' : 'pl-0'}`}>
+                    <div className="text-2xl font-medium font-mono text-neutral-900">{s.val}</div>
+                    <div className="text-[10px] text-neutral-400 uppercase tracking-wider mt-1">{s.label}</div>
                   </div>
                 ))}
               </div>
             </div>
-            <div className="lg:pl-8">
-              <DropZone labels={dropLabels} />
+            <div className="lg:pt-8">
+              <DropZone labels={dropLabels} onComplete={(res) => {
+                setResults(res)
+                setTimeout(() => dashboardRef.current?.scrollIntoView({ behavior: 'smooth' }), 100)
+              }} />
             </div>
           </div>
         </div>
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 hidden lg:flex flex-col items-center gap-2 text-black/30">
+        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 hidden lg:flex flex-col items-center gap-2 text-neutral-300">
           <ChevronDown className="w-5 h-5 animate-bounce" />
         </div>
       </section>
 
-      {/* Features */}
-      <section className="py-20 lg:py-32 bg-neutral-50 border-t border-gray-200">
+      {results && results.length > 0 && (
+        <section ref={dashboardRef} className="py-20 lg:py-32 bg-white border-t border-gray-200">
+          <div className="w-full px-6 sm:px-8 lg:px-12 max-w-7xl mx-auto">
+            <Dashboard results={results} />
+          </div>
+        </section>
+      )}
+
+      <section className="py-20 lg:py-32 bg-white border-t border-gray-200">
         <div className="w-full px-6 sm:px-8 lg:px-12">
           <div className="max-w-2xl mb-12">
-            <p className="text-sm text-gray-500 uppercase tracking-wider mb-3">工程師信賴的原因</p>
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">您的資料永遠不會離開瀏覽器</h2>
+            <p className="text-sm text-black/50 uppercase tracking-wider mb-3">工程師信賴的原因</p>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-black">您的資料永遠不會離開瀏覽器</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {features.map((f) => (
@@ -121,7 +165,6 @@ export default function ZhTwPage() {
         </div>
       </section>
 
-      {/* Info Cards */}
       <section className="py-20 lg:py-32 bg-white border-t border-gray-200">
         <div className="w-full px-6 sm:px-8 lg:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -130,7 +173,7 @@ export default function ZhTwPage() {
                 <div className="w-12 h-12 rounded-xl bg-black flex items-center justify-center">
                   <Database className="w-6 h-6 text-white" />
                 </div>
-                <h2 className="text-2xl font-bold">什麼是 STDF？</h2>
+                <h2 className="text-2xl font-bold text-black">什麼是 STDF？</h2>
               </div>
               <p className="text-gray-600 leading-relaxed mb-6">
                 STDF（Standard Test Data Format）是半導體產業用於儲存自動測試設備（ATE）結果的標準二進位格式。包含批次、晶圓、元件、參數測試結果及分 bin 分類等資訊。
@@ -146,7 +189,7 @@ export default function ZhTwPage() {
                 <div className="w-12 h-12 rounded-xl bg-black flex items-center justify-center">
                   <FileSpreadsheet className="w-6 h-6 text-white" />
                 </div>
-                <h2 className="text-2xl font-bold">為什麼要轉換成 CSV？</h2>
+                <h2 className="text-2xl font-bold text-black">為什麼要轉換成 CSV？</h2>
               </div>
               <ul className="space-y-4">
                 {useCases.map((item, i) => (
@@ -163,7 +206,6 @@ export default function ZhTwPage() {
         </div>
       </section>
 
-      {/* FAQ */}
       <section className="py-20 lg:py-32 bg-neutral-50 border-t border-gray-200">
         <div className="w-full px-6 sm:px-8 lg:px-12 max-w-4xl mx-auto">
           <h2 className="text-3xl font-bold text-center mb-12">常見問題</h2>
@@ -178,16 +220,14 @@ export default function ZhTwPage() {
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="py-20 lg:py-32 border-t border-gray-200" style={{ backgroundColor: '#E8D5FF' }}>
+      <section className="py-20 lg:py-32 border-t border-gray-200" style={{ backgroundColor: '#F0FDF4' }}>
         <div className="w-full px-6 sm:px-8 lg:px-12 text-center">
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-black tracking-tight mb-3">良率儀表板即將推出</h2>
-          <p className="text-black/60 mb-10 max-w-md mx-auto">Wafer map、數據分析與 AI 異常偵測。</p>
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-emerald-950 tracking-tight mb-3">良率儀表板即將推出</h2>
+          <p className="text-emerald-900/60 mb-10 max-w-md mx-auto">Wafer map、數據分析與 AI 異常偵測。</p>
           <WaitlistForm buttonText="加入候補名單" successText="您已加入名單，我們會盡快聯繫。" placeholder="your@email.com" locale="zh-tw" />
         </div>
       </section>
 
-      {/* Footer */}
       <footer className="py-8 border-t border-white/10 bg-black">
         <div className="w-full px-6 sm:px-8 lg:px-12 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
@@ -196,7 +236,7 @@ export default function ZhTwPage() {
           </div>
           <div className="text-sm text-white/60">最注重隱私的 STDF 轉換工具</div>
           <div className="flex items-center gap-4">
-            <Link href="/" className="text-sm text-white/60 hover:text-white transition-colors flex items-center gap-1.5"><Globe className="w-4 h-4" /> English</Link>
+            <Link href="/" className="text-sm text-white/60 hover:text-white transition-colors">English</Link>
             <Link href="/vi" className="text-sm text-white/60 hover:text-white transition-colors">Tiếng Việt</Link>
             <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="text-sm text-white/60 hover:text-white transition-colors">GitHub</a>
           </div>
