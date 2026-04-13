@@ -57,18 +57,18 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-white text-gray-900">
-      {/* Nav — always black */}
+      {/* Nav */}
       <nav className="fixed top-0 left-0 right-0 z-50 bg-black border-b border-white/10">
         <div className="w-full px-6 sm:px-8 lg:px-12 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img src="/logothick.png" alt="OOLONG" className="w-10 h-10 object-contain" />
-            <span className="text-lg font-bold tracking-tight text-white">Oolong.xyz</span>
+            <img src="/logothick.png" alt="OOLONG" className="w-8 h-8 object-contain" />
+            <span className="text-sm font-semibold tracking-tight text-white">Oolong.xyz</span>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-6">
             <Link href="/compare" className="text-sm text-white/60 hover:text-white transition-colors">Compare</Link>
             <Link href="/vi" className="text-sm text-white/60 hover:text-white transition-colors">VI</Link>
             <Link href="/zh-tw" className="text-sm text-white/60 hover:text-white transition-colors">繁中</Link>
-            <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-white text-black rounded-lg font-semibold text-sm transition-all hover:scale-105">
+            <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-white text-black text-sm font-semibold rounded-lg transition-all hover:scale-105">
               GitHub
             </a>
           </div>
@@ -76,26 +76,48 @@ export default function Home() {
       </nav>
 
       {/* Hero */}
-      <section className="relative min-h-screen flex flex-col justify-center pt-16 pb-16" style={{ backgroundColor: '#E8D5FF' }}>
-        <div className="w-full px-6 sm:px-8 lg:px-12">
-          <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center max-w-7xl mx-auto">
-            <div>
-              <div className="flex items-center gap-2 mb-6">
-                <div className="w-2 h-2 bg-green-600 rounded-full" />
-                <span className="text-xs font-medium text-black/50 uppercase tracking-wider">Ready to convert</span>
+      <section className="relative min-h-screen flex flex-col justify-center pt-24 pb-20 overflow-hidden bg-white">
+        {/* Faint wafer grid */}
+        <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ opacity: 0.04 }}>
+          <defs>
+            <clipPath id="wafer-clip">
+              <circle cx="50%" cy="45%" r="38%" />
+            </clipPath>
+          </defs>
+          <g clipPath="url(#wafer-clip)">
+            {Array.from({ length: 40 }, (_, row) =>
+              Array.from({ length: 40 }, (_, col) => {
+                const cx = col * 2.5 + 1.25
+                const cy = row * 2.5 + 1.25
+                return <rect key={`${row}-${col}`} x={`${cx}%`} y={`${cy}%`} width="2%" height="2%" rx="0.3" fill="currentColor" />
+              })
+            )}
+          </g>
+          <circle cx="50%" cy="45%" r="38%" fill="none" stroke="currentColor" strokeWidth="0.5" />
+        </svg>
+
+        <div className="relative w-full px-6 sm:px-8 lg:px-12">
+          <div className="grid lg:grid-cols-2 gap-16 lg:gap-20 items-start max-w-6xl mx-auto">
+            <div className="pt-8">
+              <div className="inline-flex items-center gap-2 mb-8 px-3 py-1 border border-neutral-200 bg-white/80">
+                <div className="w-1.5 h-1.5 bg-emerald-600 rounded-full" />
+                <span className="text-[11px] font-medium text-neutral-500 uppercase tracking-widest">Ready to convert</span>
               </div>
-              <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black text-black leading-none mb-4">STDF to CSV</h1>
-              <p className="text-lg sm:text-xl text-black/60 mb-10">Free · Instant · Provably private</p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 pt-8 border-t border-black/10">
-                {stats.map((s) => (
-                  <div key={s.label}>
-                    <div className="text-2xl font-bold font-mono text-black">{s.val}</div>
-                    <div className="text-xs text-black/50 mt-1">{s.label}</div>
+              <h1 className="text-5xl sm:text-6xl lg:text-7xl font-semibold tracking-tight mb-6 text-neutral-900">
+                STDF to CSV
+              </h1>
+              <p className="text-lg sm:text-xl text-neutral-500 mb-14 font-light">Free · Instant · Provably private</p>
+              
+              <div className="flex flex-wrap border-t border-neutral-200">
+                {stats.map((s, i) => (
+                  <div key={s.label} className={`px-6 py-5 ${i !== 0 ? 'border-l border-neutral-200' : 'pl-0'}`}>
+                    <div className="text-2xl font-medium font-mono text-neutral-900">{s.val}</div>
+                    <div className="text-[10px] text-neutral-400 uppercase tracking-wider mt-1">{s.label}</div>
                   </div>
                 ))}
               </div>
             </div>
-            <div className="lg:pl-8">
+            <div className="lg:pt-8">
               <DropZone 
                 labels={dropLabels} 
                 onComplete={(res) => {
@@ -106,7 +128,7 @@ export default function Home() {
             </div>
           </div>
         </div>
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 hidden lg:flex flex-col items-center gap-2 text-black/30">
+        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 hidden lg:flex flex-col items-center gap-2 text-neutral-300">
           <ChevronDown className="w-5 h-5 animate-bounce" />
         </div>
       </section>
