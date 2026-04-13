@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef } from 'react'
 import { Upload, Check, Loader2, AlertTriangle } from 'lucide-react'
 import { parseStdf, downloadCsv, type ParseResult, type ProgressInfo } from '@/lib/stdf'
+import { S3Picker } from './S3Picker'
 
 interface DropZoneProps {
   onComplete?: (results: { file: File, result: ParseResult }[]) => void
@@ -132,9 +133,12 @@ export function DropZone({ labels, onComplete }: DropZoneProps) {
             </div>
             <p className="text-lg font-semibold text-black mb-2">{labels.dropTitle}</p>
             <p className="text-sm text-black/50 mb-4">{labels.dropSubtitle}</p>
-            <button onClick={() => inputRef.current?.click()} className="px-4 py-2 text-sm font-medium text-black/70 border border-black/15 rounded-lg hover:border-black/30 transition-colors">
-              Browse files
-            </button>
+            <div className="flex items-center justify-center gap-3 flex-wrap">
+              <button onClick={() => inputRef.current?.click()} className="px-4 py-2 text-sm font-medium text-black/70 border border-black/15 rounded-lg hover:border-black/30 transition-colors">
+                Browse files
+              </button>
+              <S3Picker onFile={(f) => handleFiles([f])} />
+            </div>
             <p className="text-xs text-black/30 font-mono tracking-wide mt-4">{labels.formats}</p>
           </>
         )}
