@@ -174,23 +174,27 @@ export function Dashboard({ results }: DashboardProps) {
         </div>
       )}
 
+      {parsedDatasets.length > 1 && (
+        <div className="flex bg-black/5 rounded p-1 w-fit">
+          {parsedDatasets.map((ds, idx) => (
+            <button
+              key={ds.name}
+              onClick={() => setSelectedDatasetIdx(idx)}
+              className={`text-[10px] uppercase font-bold tracking-wider px-3 py-1 rounded transition-colors ${
+                idx === selectedDatasetIdx ? 'bg-white shadow-sm text-black' : 'text-black/50 hover:text-black/80'
+              }`}
+            >
+              {ds.name.length > 20 ? ds.name.slice(0, 20) + '...' : ds.name}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="grid lg:grid-cols-2 gap-8">
         {hasCoords && (
           <div>
             <div className="flex items-center justify-between mb-3">
-              <div className="flex bg-black/5 rounded p-1">
-                {parsedDatasets.map((ds, idx) => (
-                  <button
-                    key={ds.name}
-                    onClick={() => setSelectedDatasetIdx(idx)}
-                    className={`text-[10px] uppercase font-bold tracking-wider px-3 py-1 rounded transition-colors ${
-                      idx === selectedDatasetIdx ? 'bg-white shadow-sm text-black' : 'text-black/50 hover:text-black/80'
-                    }`}
-                  >
-                    File {idx + 1}
-                  </button>
-                ))}
-              </div>
+              <h3 className="text-sm font-semibold text-black">Wafer Map</h3>
               <select
                 value={waferColor}
                 onChange={(e) => setWaferColor(e.target.value as 'pass_fail' | 'hard_bin')}
