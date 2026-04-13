@@ -6,6 +6,7 @@ import { parseStdf, downloadCsv, type ParseResult, type ProgressInfo } from '@/l
 import { Dashboard } from '@/components/charts/Dashboard'
 
 interface DropZoneProps {
+  onComplete?: (results: { file: File, result: ParseResult }[]) => void
   labels: {
     dropTitle: string
     dropSubtitle: string
@@ -22,47 +23,91 @@ interface DropZoneProps {
   }
 }
 
-export function DropZone({ labels }: DropZoneProps) {
+export function DropZone({ labels, onComplete }: DropZoneProps) {
   const [isDragging, setIsDragging] = useState(false)
-  const [file, setFile] = useState<File | null>(null)
+  const [files, setFiles] = useState<File[]>([])
   const [status, setStatus] = useState<'idle' | 'parsing' | 'done' | 'error'>('idle')
-  const [result, setResult] = useState<ParseResult | null>(null)
+  const [results, setResults] = useState<{file: File, result: ParseResult}[]>([])
   const [errorMsg, setErrorMsg] = useState('')
   const [progress, setProgress] = useState<ProgressInfo | null>(null)
+  const [currentFileIdx, setCurrentFileIdx] = useState(0)
   const [showFeedback, setShowFeedback] = useState(false)
   const [feedback, setFeedback] = useState('')
-  const [showDashboard, setShowDashboard] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  const folderRef = useRef<HTMLInputElement>(null)
 
-  const handleFile = useCallback(async (f: File) => {
-    setFile(f)
+  const handleFiles = useCallback(async (incomingFiles: File[]) => {
+    setFiles(incomingFiles)
     setStatus('parsing')
     setErrorMsg('')
     setProgress(null)
+    setResults([])
+
+    const parsedResults: {file: File, result: ParseResult}[] = []
+
     try {
-      const res = await parseStdf(f, (info) => setProgress(info))
-      if (!res.success) {
-        setErrorMsg(res.error || 'Parse failed')
-        setStatus('error')
-        return
+      for (let i = 0; i < incomingFiles.length; i++) {
+        setCurrentFileIdx(i)
+        const f = incomingFiles[i]
+        const res = await parseStdf(f, (info) => setProgress(info))
+        if (!res.success) {
+          throw new Error(res.error || `Parse failed on file ${f.name}`)
+        }
+        parsedResults.push({ file: f, result: res })
       }
-      setResult(res)
+      setResults(parsedResults)
       setStatus('done')
+      if (onComplete) onComplete(parsedResults)
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unknown error')
       setStatus('error')
     }
-  }, [])
+  }, [onComplete])
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
+  const handleDrop = useCallback(async (e: React.DragEvent) => {
     e.preventDefault()
     setIsDragging(false)
-    const f = e.dataTransfer.files[0]
-    if (f) handleFile(f)
-  }, [handleFile])
+    const items = Array.from(e.dataTransfer.items)
+    const stdfFiles: File[] = []
+
+    async function walkEntry(entry: FileSystemEntry) {
+      if (entry.isFile) {
+        const file = await new Promise<File>((resolve) =>
+          (entry as FileSystemFileEntry).file(resolve)
+        )
+        const lower = file.name.toLowerCase()
+        if (lower.endsWith('.stdf') || lower.endsWith('.std') || lower.endsWith('.stdf.gz')) {
+          stdfFiles.push(file)
+        }
+      } else if (entry.isDirectory) {
+        const reader = (entry as FileSystemDirectoryEntry).createReader()
+        const entries = await new Promise<FileSystemEntry[]>((resolve) =>
+          reader.readEntries(resolve)
+        )
+        for (const child of entries) await walkEntry(child)
+      }
+    }
+
+    for (const item of items) {
+      const entry = item.webkitGetAsEntry?.()
+      if (entry) {
+        await walkEntry(entry)
+      } else if (item.kind === 'file') {
+        const file = item.getAsFile()
+        if (file) {
+          const lower = file.name.toLowerCase()
+          if (lower.endsWith('.stdf') || lower.endsWith('.std') || lower.endsWith('.stdf.gz')) {
+            stdfFiles.push(file)
+          }
+        }
+      }
+    }
+
+    if (stdfFiles.length > 0) handleFiles(stdfFiles)
+  }, [handleFiles])
 
   const handleDownload = () => {
-    if (!result || !file) return
+    if (results.length === 0) return
     setShowFeedback(true)
   }
 
@@ -75,17 +120,19 @@ export function DropZone({ labels }: DropZoneProps) {
       }).catch(() => {})
     }
     setShowFeedback(false)
-    const name = file!.name.replace(/\.(stdf|std)(\.gz)?$/i, '') + '_converted.csv'
-    downloadCsv(result!.csv, name)
+    
+    results.forEach(({ file, result }) => {
+      const name = file.name.replace(/\.(stdf|std)(\.gz)?$/i, '') + '_converted.csv'
+      downloadCsv(result.csv, name)
+    })
     setFeedback('')
   }
 
   const reset = () => {
-    setFile(null)
+    setFiles([])
     setStatus('idle')
-    setResult(null)
+    setResults([])
     setErrorMsg('')
-    setShowDashboard(false)
   }
 
   return (
@@ -94,8 +141,7 @@ export function DropZone({ labels }: DropZoneProps) {
         onDragOver={(e) => { e.preventDefault(); setIsDragging(true) }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
-        onClick={() => (status === 'idle' || status === 'error') && inputRef.current?.click()}
-        className={`cursor-pointer border-2 border-dashed rounded-xl transition-all duration-200 p-10 md:p-14 text-center ${
+        className={`border-2 border-dashed rounded-xl transition-all duration-200 p-10 md:p-14 text-center ${
           isDragging
             ? 'border-black/40 bg-black/10'
             : status === 'done'
@@ -109,8 +155,27 @@ export function DropZone({ labels }: DropZoneProps) {
           ref={inputRef}
           type="file"
           accept=".stdf,.std,.gz"
+          multiple
           className="hidden"
-          onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
+          onChange={(e) => {
+            const uploadedFiles = Array.from(e.target.files || [])
+            if (uploadedFiles.length > 0) handleFiles(uploadedFiles)
+          }}
+        />
+        <input
+          ref={folderRef}
+          type="file"
+          // @ts-expect-error webkitdirectory is non-standard but works in Chrome/Edge
+          webkitdirectory=""
+          className="hidden"
+          onChange={(e) => {
+            const allFiles = Array.from(e.target.files || [])
+            const stdfFiles = allFiles.filter(f => {
+              const lower = f.name.toLowerCase()
+              return lower.endsWith('.stdf') || lower.endsWith('.std') || lower.endsWith('.stdf.gz')
+            })
+            if (stdfFiles.length > 0) handleFiles(stdfFiles)
+          }}
         />
 
         {status === 'idle' && (
@@ -119,8 +184,16 @@ export function DropZone({ labels }: DropZoneProps) {
               <Upload className="w-6 h-6 text-black/70" />
             </div>
             <p className="text-lg font-semibold text-black mb-2">{labels.dropTitle}</p>
-            <p className="text-sm text-black/50 mb-4">{labels.dropSubtitle}</p>
-            <p className="text-xs text-black/50/60 font-mono tracking-wide">{labels.formats}</p>
+            <p className="text-sm text-black/50 mb-4">Drop files or a folder here, or</p>
+            <div className="flex items-center justify-center gap-3">
+              <button onClick={() => inputRef.current?.click()} className="px-4 py-2 text-sm font-medium text-black/70 border border-black/15 rounded-lg hover:border-black/30 transition-colors">
+                Browse files
+              </button>
+              <button onClick={() => folderRef.current?.click()} className="px-4 py-2 text-sm font-medium text-black/70 border border-black/15 rounded-lg hover:border-black/30 transition-colors">
+                Browse folder
+              </button>
+            </div>
+            <p className="text-xs text-black/30 font-mono tracking-wide mt-4">{labels.formats}</p>
           </>
         )}
 
@@ -129,8 +202,8 @@ export function DropZone({ labels }: DropZoneProps) {
             <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-black/10 flex items-center justify-center">
               <Loader2 className="w-6 h-6 text-black/70 animate-spin" />
             </div>
-            <p className="text-lg font-semibold text-black mb-2">{labels.parsing}</p>
-            <p className="text-sm text-black/50 font-mono">{file?.name}</p>
+            <p className="text-lg font-semibold text-black mb-2">{labels.parsing} {files.length > 1 ? `(${currentFileIdx + 1}/${files.length})` : ''}</p>
+            <p className="text-sm text-black/50 font-mono">{files[currentFileIdx]?.name}</p>
             {progress && progress.percent > 0 && (
               <div className="w-48 h-1 bg-black/10 mx-auto mt-4 rounded-full overflow-hidden">
                 <div
@@ -147,23 +220,27 @@ export function DropZone({ labels }: DropZoneProps) {
           </>
         )}
 
-        {status === 'done' && result && (
+        {status === 'done' && results.length > 0 && (
           <>
             <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-green-500/10 flex items-center justify-center">
               <Check className="w-6 h-6 text-green-500" />
             </div>
             <p className="text-lg font-semibold text-black mb-1">
-              {result.device_count.toLocaleString()} {labels.recordsFound}
+              {results.reduce((acc, r) => acc + r.result.device_count, 0).toLocaleString()} {labels.recordsFound}
             </p>
-            <p className="text-sm text-black/50 font-mono mb-3">{file?.name}</p>
-            <div className="flex items-center justify-center gap-6 text-xs text-black/50">
-              <span>{result.pass_count.toLocaleString()} pass</span>
-              <span>{result.fail_count.toLocaleString()} fail</span>
-              <span>{result.yield_pct.toFixed(1)}% yield</span>
-              {result.lot_id && <span>Lot: {result.lot_id}</span>}
-            </div>
-            {result.warnings.length > 0 && (
-              <p className="text-xs text-yellow-500 mt-2">{result.warnings.join(', ')}</p>
+            <p className="text-sm text-black/50 font-mono mb-3">
+              {results.length === 1 ? files[0]?.name : `${results.length} files parsed`}
+            </p>
+            {results.length === 1 && (
+              <div className="flex items-center justify-center gap-6 text-xs text-black/50">
+                <span>{results[0].result.pass_count.toLocaleString()} pass</span>
+                <span>{results[0].result.fail_count.toLocaleString()} fail</span>
+                <span>{results[0].result.yield_pct.toFixed(1)}% yield</span>
+                {results[0].result.lot_id && <span>Lot: {results[0].result.lot_id}</span>}
+              </div>
+            )}
+            {results.some(r => r.result.warnings.length > 0) && (
+              <p className="text-xs text-yellow-500 mt-2">Some files had warnings</p>
             )}
           </>
         )}
@@ -197,12 +274,6 @@ export function DropZone({ labels }: DropZoneProps) {
         </div>
       )}
 
-      {status === 'done' && result && (
-        <div className="mt-8">
-          <Dashboard csv={result.csv} />
-        </div>
-      )}
-
       {showFeedback && (
         <div className="mt-4 p-5 bg-black/5 rounded-xl">
           <p className="text-sm font-medium text-black mb-1">{labels.feedbackTitle}</p>
@@ -227,6 +298,12 @@ export function DropZone({ labels }: DropZoneProps) {
           <button onClick={submitFeedback} className="text-xs text-black/30 hover:text-black/50 transition-colors mt-2">
             {labels.feedbackSkip}
           </button>
+        </div>
+      )}
+
+      {status === 'done' && results.length > 0 && (
+        <div className="mt-8">
+          <Dashboard results={results} />
         </div>
       )}
     </div>

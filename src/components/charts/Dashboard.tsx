@@ -3,12 +3,13 @@
 import { useState, useMemo, useRef } from 'react'
 import { Download, Loader2 } from 'lucide-react'
 import { parseCSV } from '@/lib/csvparse'
+import type { ParseResult } from '@/lib/stdf'
 import { WaferMap } from './WaferMap'
 import { BinPareto } from './BinPareto'
 import { Histogram } from './Histogram'
 
 interface DashboardProps {
-  csv: string
+  results: { file: File, result: ParseResult }[]
 }
 
 async function downloadPdf(dashboardEl: HTMLElement, lotId: string, yieldPct: string, deviceCount: number, testCount: number) {
@@ -84,32 +85,42 @@ async function downloadPdf(dashboardEl: HTMLElement, lotId: string, yieldPct: st
   pdf.save(`stdf_report_${lotId || 'unknown'}.pdf`)
 }
 
-export function Dashboard({ csv }: DashboardProps) {
-  const data = useMemo(() => parseCSV(csv), [csv])
+export function Dashboard({ results }: DashboardProps) {
+  const parsedDatasets = useMemo(() => {
+    return results.map(r => ({
+      name: r.file.name,
+      data: parseCSV(r.result.csv)
+    }))
+  }, [results])
+
+  const [selectedDatasetIdx, setSelectedDatasetIdx] = useState(0)
   const [selectedTest, setSelectedTest] = useState('')
   const [waferColor, setWaferColor] = useState<'pass_fail' | 'hard_bin'>('pass_fail')
   const dashRef = useRef<HTMLDivElement>(null)
   const [downloading, setDownloading] = useState(false)
 
-  const hasCoords = data.devices.some(d => d.x_coord !== -32768 && d.y_coord !== -32768)
-  const testName = selectedTest || data.testNames[0] || ''
-  const yieldPct = ((data.devices.filter(d => d.pass_fail === 'P').length / data.devices.length) * 100).toFixed(1)
+  const activeDataset = parsedDatasets[selectedDatasetIdx]
+  const allTestNames = Array.from(new Set(parsedDatasets.flatMap(d => d.data.testNames)))
+  const testName = selectedTest || allTestNames[0] || ''
 
-  if (data.devices.length === 0) return null
+  if (parsedDatasets.length === 0 || activeDataset.data.devices.length === 0) return null
+
+  const hasCoords = activeDataset.data.devices.some(d => d.x_coord !== -32768 && d.y_coord !== -32768)
+  const yieldPct = ((activeDataset.data.devices.filter(d => d.pass_fail === 'P').length / Math.max(1, activeDataset.data.devices.length)) * 100).toFixed(1)
 
   return (
     <div ref={dashRef} className="space-y-8">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-bold text-black">Test Report</h2>
-          <p className="text-xs text-black/40">Lot {data.devices[0]?.lot_id || '—'} · {data.devices[0]?.wafer_id || ''}</p>
+          <h2 className="text-lg font-bold text-black">Test Report {results.length > 1 ? '(Multi-file Comparison)' : ''}</h2>
+          <p className="text-xs text-black/40">Lot {activeDataset.data.devices[0]?.lot_id || '—'} · {activeDataset.data.devices[0]?.wafer_id || ''}</p>
         </div>
         <button
           onClick={async () => {
             if (!dashRef.current || downloading) return
             setDownloading(true)
-            await downloadPdf(dashRef.current, data.devices[0]?.lot_id || '', yieldPct, data.devices.length, data.testNames.length)
+            await downloadPdf(dashRef.current, activeDataset.data.devices[0]?.lot_id || '', yieldPct, activeDataset.data.devices.length, activeDataset.data.testNames.length)
             setDownloading(false)
           }}
           disabled={downloading}
@@ -121,25 +132,65 @@ export function Dashboard({ csv }: DashboardProps) {
       </div>
 
       {/* Summary */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        {[
-          { label: 'Devices', value: data.devices.length.toLocaleString() },
-          { label: 'Yield', value: `${yieldPct}%` },
-          { label: 'Tests', value: data.testNames.length.toLocaleString() },
-          { label: 'Lot', value: data.devices[0]?.lot_id || '—' },
-        ].map(s => (
-          <div key={s.label} className="p-4 bg-black/5 rounded-lg">
-            <p className="text-xs text-black/40 mb-1">{s.label}</p>
-            <p className="text-lg font-bold font-mono text-black">{s.value}</p>
-          </div>
-        ))}
-      </div>
+      {results.length > 1 ? (
+        <div className="bg-black/5 rounded-xl p-4 overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-black/10">
+                <th className="pb-2 font-semibold">File</th>
+                <th className="pb-2 font-semibold">Lot</th>
+                <th className="pb-2 font-semibold">Devices</th>
+                <th className="pb-2 font-semibold">Yield</th>
+              </tr>
+            </thead>
+            <tbody>
+              {parsedDatasets.map(ds => {
+                const yld = ((ds.data.devices.filter(d => d.pass_fail === 'P').length / Math.max(1, ds.data.devices.length)) * 100).toFixed(1)
+                return (
+                  <tr key={ds.name} className="border-b border-black/5 last:border-0">
+                    <td className="py-2 text-black/70 font-mono truncate max-w-[200px]">{ds.name}</td>
+                    <td className="py-2 text-black/70">{ds.data.devices[0]?.lot_id || '—'}</td>
+                    <td className="py-2 text-black/70">{ds.data.devices.length.toLocaleString()}</td>
+                    <td className="py-2 font-bold">{yld}%</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          {[
+            { label: 'Devices', value: activeDataset.data.devices.length.toLocaleString() },
+            { label: 'Yield', value: `${yieldPct}%` },
+            { label: 'Tests', value: activeDataset.data.testNames.length.toLocaleString() },
+            { label: 'Lot', value: activeDataset.data.devices[0]?.lot_id || '—' },
+          ].map(s => (
+            <div key={s.label} className="p-4 bg-black/5 rounded-lg">
+              <p className="text-xs text-black/40 mb-1">{s.label}</p>
+              <p className="text-lg font-bold font-mono text-black">{s.value}</p>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="grid lg:grid-cols-2 gap-8">
         {hasCoords && (
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-semibold text-black">Wafer Map</h3>
+              <div className="flex bg-black/5 rounded p-1">
+                {parsedDatasets.map((ds, idx) => (
+                  <button
+                    key={ds.name}
+                    onClick={() => setSelectedDatasetIdx(idx)}
+                    className={`text-[10px] uppercase font-bold tracking-wider px-3 py-1 rounded transition-colors ${
+                      idx === selectedDatasetIdx ? 'bg-white shadow-sm text-black' : 'text-black/50 hover:text-black/80'
+                    }`}
+                  >
+                    File {idx + 1}
+                  </button>
+                ))}
+              </div>
               <select
                 value={waferColor}
                 onChange={(e) => setWaferColor(e.target.value as 'pass_fail' | 'hard_bin')}
@@ -151,40 +202,40 @@ export function Dashboard({ csv }: DashboardProps) {
               </select>
             </div>
             <div className="border border-black/10 rounded-xl p-4 bg-white">
-              <WaferMap devices={data.devices} colorBy={waferColor} />
+              <WaferMap devices={activeDataset.data.devices} colorBy={waferColor} />
             </div>
           </div>
         )}
 
         <div>
-          <h3 className="text-sm font-semibold text-black mb-3">Bin Pareto</h3>
+          <h3 className="text-sm font-semibold text-black mb-3">Bin Pareto ({activeDataset.name})</h3>
           <div className="border border-black/10 rounded-xl p-4 bg-white h-80">
-            <BinPareto devices={data.devices} binType="hard_bin" />
+            <BinPareto devices={activeDataset.data.devices} binType="hard_bin" />
           </div>
         </div>
       </div>
 
-      {data.testNames.length > 0 && (
+      {allTestNames.length > 0 && (
         <div>
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold text-black">Parameter Distribution</h3>
+            <h3 className="text-sm font-semibold text-black">Parameter Distribution (Comparison)</h3>
             <select
               value={testName}
               onChange={(e) => setSelectedTest(e.target.value)}
               className="text-xs border border-black/10 rounded px-2 py-1 bg-white max-w-xs truncate"
             >
-              {data.testNames.map(t => (
+              {allTestNames.map(t => (
                 <option key={t} value={t}>{t}</option>
               ))}
             </select>
           </div>
           <div className="border border-black/10 rounded-xl p-4 bg-white">
             <Histogram
-              devices={data.devices}
+              datasets={parsedDatasets.map(ds => ({ label: ds.name, devices: ds.data.devices }))}
               testName={testName}
-              loLimit={data.loLimits[testName]}
-              hiLimit={data.hiLimits[testName]}
-              unit={data.units[testName]}
+              loLimit={activeDataset.data.loLimits[testName]}
+              hiLimit={activeDataset.data.hiLimits[testName]}
+              unit={activeDataset.data.units[testName]}
             />
           </div>
         </div>
