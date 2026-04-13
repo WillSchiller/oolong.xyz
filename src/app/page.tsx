@@ -4,6 +4,7 @@ import { useState, useRef } from 'react'
 import Link from 'next/link'
 import { Shield, Code2, Lock, FileCode, ChevronDown, Globe, Database, FileSpreadsheet, BarChart3, Users, ClipboardCheck, Table2 } from 'lucide-react'
 import { DropZone } from '@/components/converter/DropZone'
+import { IntegrityBadge } from '@/components/IntegrityBadge'
 import { WaitlistForm } from '@/components/converter/WaitlistForm'
 import { Dashboard } from '@/components/charts/Dashboard'
 import type { ParseResult } from '@/lib/stdf'
@@ -59,16 +60,21 @@ export default function Home() {
     <div className="min-h-screen bg-white text-gray-900">
       {/* Nav */}
       <nav className="fixed top-0 left-0 right-0 z-50 bg-black border-b border-white/10">
-        <div className="w-full px-6 sm:px-8 lg:px-12 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <div className="w-full px-6 sm:px-8 lg:px-12 h-16 flex items-center justify-between max-w-6xl mx-auto">
+          <div className="flex items-center gap-4">
             <img src="/logothick.png" alt="OOLONG" className="w-8 h-8 object-contain" />
-            <span className="text-sm font-semibold tracking-tight text-white">Oolong.xyz</span>
+            <div className="h-4 w-px bg-white/10" />
+            <span className="text-sm font-semibold tracking-tight text-white">OOLONG</span>
+            <IntegrityBadge />
           </div>
-          <div className="flex items-center gap-6">
-            <Link href="/compare" className="text-sm text-white/60 hover:text-white transition-colors">Compare</Link>
-            <Link href="/vi" className="text-sm text-white/60 hover:text-white transition-colors">VI</Link>
-            <Link href="/zh-tw" className="text-sm text-white/60 hover:text-white transition-colors">繁中</Link>
-            <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-white text-black text-sm font-semibold rounded-lg transition-all hover:scale-105">
+          <div className="flex items-center h-full">
+            <div className="flex items-center h-full">
+              <Link href="/compare" className="h-full flex items-center px-4 text-[11px] font-mono text-white/40 uppercase tracking-[0.15em] hover:text-white hover:bg-white/5 transition-colors">Compare</Link>
+              <Link href="/vi" className="h-full flex items-center px-4 text-[11px] font-mono text-white/40 uppercase tracking-[0.15em] hover:text-white hover:bg-white/5 transition-colors">VI</Link>
+              <Link href="/zh-tw" className="h-full flex items-center px-4 text-[11px] font-mono text-white/40 uppercase tracking-[0.15em] hover:text-white hover:bg-white/5 transition-colors">繁中</Link>
+            </div>
+            <div className="h-4 w-px bg-white/10 mx-2" />
+            <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="ml-2 px-3 py-1.5 border border-white/20 text-[11px] font-mono text-white uppercase tracking-[0.15em] hover:bg-white/5 transition-colors">
               GitHub
             </a>
           </div>
@@ -78,13 +84,13 @@ export default function Home() {
       {/* Hero */}
       <section className="relative min-h-screen flex flex-col justify-center pt-24 pb-20 overflow-hidden bg-white">
         {/* Faint wafer grid */}
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ opacity: 0.04 }}>
+        <svg className="absolute inset-0 w-full h-full pointer-events-none text-neutral-900">
           <defs>
             <clipPath id="wafer-clip">
               <circle cx="50%" cy="45%" r="38%" />
             </clipPath>
           </defs>
-          <g clipPath="url(#wafer-clip)">
+          <g clipPath="url(#wafer-clip)" opacity="0.04">
             {Array.from({ length: 40 }, (_, row) =>
               Array.from({ length: 40 }, (_, col) => {
                 const cx = col * 2.5 + 1.25
@@ -93,7 +99,18 @@ export default function Home() {
               })
             )}
           </g>
-          <circle cx="50%" cy="45%" r="38%" fill="none" stroke="currentColor" strokeWidth="0.5" />
+          <circle cx="50%" cy="45%" r="38%" fill="none" stroke="currentColor" strokeWidth="0.5" opacity="0.04" />
+          {/* Subtle green accent dies */}
+          <g clipPath="url(#wafer-clip)">
+            <rect x="16.25%" y="21.25%" width="2%" height="2%" rx="0.3" fill="#10B981" opacity="0.35" />
+            <rect x="56.25%" y="36.25%" width="2%" height="2%" rx="0.3" fill="#10B981" opacity="0.28" />
+            <rect x="31.25%" y="56.25%" width="2%" height="2%" rx="0.3" fill="#10B981" opacity="0.22" />
+            <rect x="41.25%" y="16.25%" width="2%" height="2%" rx="0.3" fill="#10B981" opacity="0.3" />
+            <rect x="66.25%" y="51.25%" width="2%" height="2%" rx="0.3" fill="#10B981" opacity="0.25" />
+            <rect x="21.25%" y="41.25%" width="2%" height="2%" rx="0.3" fill="#10B981" opacity="0.2" />
+            <rect x="46.25%" y="46.25%" width="2%" height="2%" rx="0.3" fill="#10B981" opacity="0.18" />
+          </g>
+
         </svg>
 
         <div className="relative w-full px-6 sm:px-8 lg:px-12">
@@ -142,11 +159,11 @@ export default function Home() {
       )}
 
       {/* Features */}
-      <section className="py-20 lg:py-32 bg-neutral-50 border-t border-gray-200">
+      <section className="py-20 lg:py-32 bg-white border-t border-gray-200">
         <div className="w-full px-6 sm:px-8 lg:px-12">
           <div className="max-w-2xl mb-12">
-            <p className="text-sm text-gray-500 uppercase tracking-wider mb-3">Why engineers trust this</p>
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">Your data never leaves your browser</h2>
+            <p className="text-sm text-black/50 uppercase tracking-wider mb-3">Why engineers trust this</p>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-black">Your data never leaves your browser</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {features.map((f) => (
@@ -172,7 +189,7 @@ export default function Home() {
                 <div className="w-12 h-12 rounded-xl bg-black flex items-center justify-center">
                   <Database className="w-6 h-6 text-white" />
                 </div>
-                <h2 className="text-2xl font-bold">What is STDF?</h2>
+                <h2 className="text-2xl font-bold text-black">What is STDF?</h2>
               </div>
               <p className="text-gray-600 leading-relaxed mb-6">
                 STDF (Standard Test Data Format) is the semiconductor industry standard binary format for storing ATE results. Binary-encoded records for lots, wafers, devices, parametric tests, and bin classifications.
@@ -190,7 +207,7 @@ export default function Home() {
                 <div className="w-12 h-12 rounded-xl bg-black flex items-center justify-center">
                   <FileSpreadsheet className="w-6 h-6 text-white" />
                 </div>
-                <h2 className="text-2xl font-bold">Why convert to CSV?</h2>
+                <h2 className="text-2xl font-bold text-black">Why convert to CSV?</h2>
               </div>
               <ul className="space-y-4">
                 {useCases.map((item, i) => (
@@ -222,11 +239,11 @@ export default function Home() {
         </div>
       </section>
 
-      {/* CTA — always purple, always black text */}
-      <section className="py-20 lg:py-32 border-t border-gray-200" style={{ backgroundColor: '#E8D5FF' }}>
+      {/* CTA */}
+      <section className="py-20 lg:py-32 border-t border-gray-200" style={{ backgroundColor: '#F0FDF4' }}>
         <div className="w-full px-6 sm:px-8 lg:px-12 text-center">
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-black lowercase tracking-tight mb-3">yield dashboards coming soon</h2>
-          <p className="text-black/60 mb-10 max-w-md mx-auto">Wafer maps, analytics, and AI-powered anomaly detection.</p>
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-emerald-950 lowercase tracking-tight mb-3">yield dashboards coming soon</h2>
+          <p className="text-emerald-900/60 mb-10 max-w-md mx-auto">Wafer maps, analytics, and AI-powered anomaly detection.</p>
           <WaitlistForm buttonText="Join Waitlist" successText="You're on the list. We'll be in touch." placeholder="your@email.com" />
         </div>
       </section>
