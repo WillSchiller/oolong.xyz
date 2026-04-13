@@ -1,9 +1,12 @@
 'use client'
 
+import { useState, useRef } from 'react'
 import Link from 'next/link'
 import { Shield, Code2, Lock, FileCode, ChevronDown, Globe, Database, FileSpreadsheet, BarChart3, Users, ClipboardCheck, Table2 } from 'lucide-react'
 import { DropZone } from '@/components/converter/DropZone'
 import { WaitlistForm } from '@/components/converter/WaitlistForm'
+import { Dashboard } from '@/components/charts/Dashboard'
+import type { ParseResult } from '@/lib/stdf'
 
 const dropLabels = {
   dropTitle: 'Drop your STDF file here',
@@ -49,6 +52,9 @@ const faqs = [
 ]
 
 export default function Home() {
+  const [results, setResults] = useState<{file: File, result: ParseResult}[] | null>(null)
+  const dashboardRef = useRef<HTMLElement>(null)
+
   return (
     <div className="min-h-screen bg-white text-gray-900">
       {/* Nav — always black */}
@@ -59,6 +65,7 @@ export default function Home() {
             <span className="text-lg font-bold tracking-tight text-white">Oolong.xyz</span>
           </div>
           <div className="flex items-center gap-4">
+            <Link href="/compare" className="text-sm text-white/60 hover:text-white transition-colors">Compare</Link>
             <Link href="/vi" className="text-sm text-white/60 hover:text-white transition-colors">VI</Link>
             <Link href="/zh-tw" className="text-sm text-white/60 hover:text-white transition-colors">繁中</Link>
             <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-white text-black rounded-lg font-semibold text-sm transition-all hover:scale-105">
@@ -89,7 +96,13 @@ export default function Home() {
               </div>
             </div>
             <div className="lg:pl-8">
-              <DropZone labels={dropLabels} />
+              <DropZone 
+                labels={dropLabels} 
+                onComplete={(res) => {
+                  setResults(res)
+                  setTimeout(() => dashboardRef.current?.scrollIntoView({ behavior: 'smooth' }), 100)
+                }} 
+              />
             </div>
           </div>
         </div>
@@ -97,6 +110,14 @@ export default function Home() {
           <ChevronDown className="w-5 h-5 animate-bounce" />
         </div>
       </section>
+
+      {results && results.length > 0 && (
+        <section ref={dashboardRef} className="py-20 lg:py-32 bg-white border-t border-gray-200">
+          <div className="w-full px-6 sm:px-8 lg:px-12 max-w-7xl mx-auto">
+            <Dashboard results={results} />
+          </div>
+        </section>
+      )}
 
       {/* Features */}
       <section className="py-20 lg:py-32 bg-neutral-50 border-t border-gray-200">
