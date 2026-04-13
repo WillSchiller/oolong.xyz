@@ -35,7 +35,7 @@ export function IntegrityBadge() {
         status === 'verified' ? 'bg-emerald-400' : status === 'checking' ? 'bg-amber-400 animate-pulse' : 'bg-red-400'
       }`} />
       <span className="text-white/40">
-        {status === 'checking' ? 'SRI...' : status === 'verified' ? `SRI ✓` : 'SRI ✗'}
+        {status === 'checking' ? 'SRI...' : status === 'verified' ? `SRI ✓ ${hash}` : 'SRI ✗'}
       </span>
     </span>
   )
