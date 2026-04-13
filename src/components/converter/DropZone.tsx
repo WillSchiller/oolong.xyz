@@ -3,7 +3,6 @@
 import { useState, useCallback, useRef } from 'react'
 import { Upload, Check, Loader2, AlertTriangle } from 'lucide-react'
 import { parseStdf, downloadCsv, type ParseResult, type ProgressInfo } from '@/lib/stdf'
-import { Dashboard } from '@/components/charts/Dashboard'
 
 interface DropZoneProps {
   onComplete?: (results: { file: File, result: ParseResult }[]) => void
@@ -301,11 +300,6 @@ export function DropZone({ labels, onComplete }: DropZoneProps) {
         </div>
       )}
 
-      {status === 'done' && results.length > 0 && (
-        <div className="mt-8">
-          <Dashboard results={results} />
-        </div>
-      )}
     </div>
   )
 }
