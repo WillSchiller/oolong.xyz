@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef } from 'react'
 import { Upload, Check, Loader2, AlertTriangle } from 'lucide-react'
 import { parseStdf, downloadCsv, type ParseResult, type ProgressInfo } from '@/lib/stdf'
+import { saveSession } from '@/lib/db'
 import { S3Picker } from './S3Picker'
 
 interface DropZoneProps {
@@ -53,6 +54,7 @@ export function DropZone({ labels, onComplete }: DropZoneProps) {
           throw new Error(res.error || `Parse failed on file ${f.name}`)
         }
         parsedResults.push({ file: f, result: res })
+        saveSession(f.name, res.csv, res).catch(() => {})
       }
       setResults(parsedResults)
       setStatus('done')
