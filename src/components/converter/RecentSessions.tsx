@@ -72,21 +72,21 @@ export function RecentSessions({ onRestore }: RecentSessionsProps) {
   }
 
   return (
-    <div className="mt-6">
+    <div className="mt-6 p-4 bg-white border border-neutral-200 rounded-xl">
       <div className="flex items-center gap-2 mb-3">
-        <Clock className="w-3.5 h-3.5 text-neutral-400" />
-        <span className="text-[11px] font-medium text-neutral-400 uppercase tracking-wider">Recent</span>
+        <Clock className="w-3.5 h-3.5 text-neutral-500" />
+        <span className="text-xs font-semibold text-neutral-600">Recent files</span>
       </div>
       <div className="space-y-1">
         {sessions.slice(0, 5).map(s => (
           <div
             key={s.id}
-            className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-neutral-50 group cursor-pointer transition-colors"
+            className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-neutral-50 group cursor-pointer transition-colors"
             onClick={() => handleRestore(s.id)}
           >
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-mono text-neutral-700 truncate">{s.name}</p>
-              <p className="text-[11px] text-neutral-400">
+              <p className="text-sm font-medium text-neutral-800 truncate">{s.name}</p>
+              <p className="text-xs text-neutral-500">
                 {s.deviceCount.toLocaleString()} devices · {s.yieldPct.toFixed(1)}% yield · {timeAgo(s.createdAt)}
               </p>
             </div>
