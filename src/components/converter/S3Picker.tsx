@@ -93,9 +93,10 @@ export function S3Picker({ onFile, onFiles, multiple = false }: S3PickerProps) {
       <button
         onClick={() => setOpen(true)}
         className="flex items-center gap-1.5 px-4 py-2 text-sm text-black/50 border border-black/10 rounded-lg hover:border-black/20 transition-colors"
+        title="Direct browser-to-bucket. Zero intermediate servers."
       >
         <Cloud className="w-3.5 h-3.5" />
-        Connect S3
+        Pull from S3
       </button>
     )
   }
@@ -150,7 +151,7 @@ export function S3Picker({ onFile, onFiles, multiple = false }: S3PickerProps) {
         {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Cloud className="w-3.5 h-3.5" />}
         {loading ? 'Connecting...' : `Fetch ${multiple ? 'all STDF files' : 'first STDF file'}`}
       </button>
-      <p className="text-[10px] text-black/30 text-center">Credentials stay in your browser. We never see them.</p>
+      <p className="text-[10px] text-black/30 text-center">Direct browser-to-bucket. No proxy. Restrict your bucket policy to your IP for full air-gap.</p>
     </div>
   )
 }

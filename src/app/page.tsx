@@ -119,10 +119,11 @@ export default function Home() {
                 <div className="w-1.5 h-1.5 bg-emerald-600 rounded-full" />
                 <span className="text-[11px] font-medium text-neutral-500 uppercase tracking-widest">Ready to convert</span>
               </div>
-              <h1 className="text-5xl sm:text-6xl lg:text-7xl font-semibold tracking-tight mb-6 text-neutral-900">
+              <h1 className="text-5xl sm:text-6xl lg:text-7xl font-semibold tracking-tight mb-4 text-neutral-900">
                 STDF to CSV
               </h1>
-              <p className="text-lg sm:text-xl text-neutral-500 mb-14 font-light">Free · Instant · Provably private</p>
+              <p className="text-lg sm:text-xl text-neutral-500 mb-3 font-light">Free · Instant · Provably private</p>
+              <p className="text-sm text-neutral-400 mb-14">Extract test limits, find 4σ outliers, export the report. All in your browser.</p>
               
               <div className="flex flex-wrap border-t border-neutral-200">
                 {stats.map((s, i) => (
@@ -245,8 +246,8 @@ export default function Home() {
       {/* CTA */}
       <section className="py-20 lg:py-32 border-t border-gray-200" style={{ backgroundColor: '#E8D5FF' }}>
         <div className="w-full px-6 sm:px-8 lg:px-12 text-center">
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-black lowercase tracking-tight mb-3">yield dashboards coming soon</h2>
-          <p className="text-black/60 mb-10 max-w-md mx-auto">Wafer maps, analytics, and AI-powered anomaly detection.</p>
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-black lowercase tracking-tight mb-3">automated FDC alerts coming soon</h2>
+          <p className="text-black/60 mb-10 max-w-md mx-auto">Get notified instantly when Cpk drops or tools drift. Zero-knowledge excursion detection.</p>
           <WaitlistForm buttonText="Join Waitlist" successText="You're on the list. We'll be in touch." placeholder="your@email.com" />
         </div>
       </section>
