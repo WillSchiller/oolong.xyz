@@ -15,8 +15,9 @@ async function getSession() {
   if (session) return session
   const ort = await import('onnxruntime-web')
   ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/'
+  ort.env.wasm.numThreads = 1
   const sess = await ort.InferenceSession.create('/wasm/wafer_model.onnx', {
-    executionProviders: ['webgpu', 'wasm'],
+    executionProviders: ['wasm'],
   })
   session = sess as unknown as typeof session
   return session!
