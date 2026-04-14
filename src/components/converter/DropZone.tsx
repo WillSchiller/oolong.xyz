@@ -58,6 +58,9 @@ export function DropZone({ labels, onComplete }: DropZoneProps) {
       }
       setResults(parsedResults)
       setStatus('done')
+      fetch('/api/event', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event: 'parse', data: { files: parsedResults.length, devices: parsedResults.reduce((s, r) => s + r.result.device_count, 0) } })
+      }).catch(() => {})
       if (onComplete) onComplete(parsedResults)
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unknown error')
@@ -86,7 +89,9 @@ export function DropZone({ labels, onComplete }: DropZoneProps) {
       }).catch(() => {})
     }
     setShowFeedback(false)
-    
+    fetch('/api/event', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event: 'download', data: { files: results.length } })
+    }).catch(() => {})
     results.forEach(({ file, result }) => {
       const name = file.name.replace(/\.(stdf|std)(\.gz)?$/i, '') + '_converted.csv'
       downloadCsv(result.csv, name)
