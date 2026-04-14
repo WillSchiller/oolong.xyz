@@ -1,10 +1,11 @@
 'use client'
 
 import { useState, useMemo, useRef } from 'react'
-import { Download, Loader2, ArrowUpRight, ArrowDownRight } from 'lucide-react'
+import { Download, Loader2, ArrowUpRight, ArrowDownRight, FileSpreadsheet } from 'lucide-react'
 import { parseCSV } from '@/lib/csvparse'
 import type { ParseResult } from '@/lib/stdf'
 import { compareFiles, type ComparisonResult } from '@/lib/compare'
+import { exportReport } from '@/lib/export'
 import { runSingleFileRules, runComparisonRules } from '@/lib/rules'
 import { AlertPanel } from './AlertPanel'
 import { WaferMap } from './WaferMap'
@@ -135,7 +136,18 @@ export function Dashboard({ results }: DashboardProps) {
           className="flex items-center gap-2 px-4 py-2 bg-black text-white text-sm font-semibold rounded-lg hover:scale-105 transition-all disabled:opacity-50"
         >
           {downloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-          {downloading ? 'Generating...' : 'Download Report'}
+          {downloading ? 'Generating...' : 'PDF Report'}
+        </button>
+        <button
+          onClick={() => exportReport({
+            fileName: activeDataset.name,
+            alerts,
+            data: activeDataset.data,
+          })}
+          className="flex items-center gap-2 px-4 py-2 border border-black/15 text-black text-sm font-semibold rounded-lg hover:border-black/30 transition-all"
+        >
+          <FileSpreadsheet className="w-4 h-4" />
+          Export Excel
         </button>
       </div>
 
