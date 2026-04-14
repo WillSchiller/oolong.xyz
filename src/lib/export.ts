@@ -94,17 +94,21 @@ export async function exportReport(ctx: ExportContext) {
   }
 
   // Sheet 4: Test Statistics
-  const statsHeaders = ['Test', 'Unit', 'N', 'Mean', 'Std', 'Min', 'Max', 'LO_LIMIT', 'HI_LIMIT', 'Cpk']
+  const statsHeaders = ['Test', 'Unit', 'N', 'Mean', 'Sigma', 'Mean-3σ', 'Mean+3σ', 'Min', 'Max', 'LO_LIMIT', 'HI_LIMIT', 'Cpk']
   const statsRows = ctx.data.testNames.map(t => {
     const values = ctx.data.devices.map(d => d.tests[t]).filter((v): v is number => v !== null && !isNaN(v))
     const lo = ctx.data.loLimits[t]
     const hi = ctx.data.hiLimits[t]
+    const m = values.length > 0 ? mean(values) : 0
+    const s = values.length > 1 ? std(values) : 0
     return [
       t,
       ctx.data.units[t] || '',
       values.length,
-      values.length > 0 ? mean(values).toPrecision(6) : '',
-      values.length > 1 ? std(values).toPrecision(4) : '',
+      values.length > 0 ? m.toPrecision(6) : '',
+      values.length > 1 ? s.toPrecision(4) : '',
+      values.length > 1 ? (m - 3 * s).toPrecision(6) : '',
+      values.length > 1 ? (m + 3 * s).toPrecision(6) : '',
       values.length > 0 ? Math.min(...values) : '',
       values.length > 0 ? Math.max(...values) : '',
       lo !== undefined ? lo : '',
@@ -113,7 +117,7 @@ export async function exportReport(ctx: ExportContext) {
     ]
   })
   const statsSheet = XLSX.utils.aoa_to_sheet([statsHeaders, ...statsRows])
-  statsSheet['!cols'] = [{ wch: 30 }, { wch: 8 }, { wch: 8 }, { wch: 14 }, { wch: 12 }, { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 8 }]
+  statsSheet['!cols'] = [{ wch: 30 }, { wch: 8 }, { wch: 8 }, { wch: 14 }, { wch: 12 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 8 }]
   XLSX.utils.book_append_sheet(wb, statsSheet, 'Test Statistics')
 
   // Sheet 5: Bin Summary
