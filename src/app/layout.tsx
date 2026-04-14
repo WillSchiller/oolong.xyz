@@ -7,7 +7,9 @@ export const metadata: Metadata = {
   keywords: ["stdf converter", "stdf to csv", "stdf parser", "stdf viewer", "stdf to excel", "semiconductor test data", "stdf v4"],
   icons: {
     icon: "/oolong.png",
+    apple: "/oolong.png",
   },
+  manifest: "/manifest.json",
   alternates: {
     canonical: "https://oolong.xyz",
     languages: {
@@ -25,6 +27,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <meta name="theme-color" content="#000000" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+      </head>
       <body className="antialiased">
         {children}
       </body>
