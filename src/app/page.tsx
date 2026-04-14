@@ -26,16 +26,16 @@ const dropLabels = {
 
 const features = [
   { icon: Code2, title: 'Client-Side WASM', desc: 'All parsing happens in WebAssembly inside your browser. No file data ever touches a server.' },
-  { icon: Shield, title: 'CSP Network Block', desc: 'Content Security Policy headers block ALL outbound requests. Browser-enforced, verifiable.' },
-  { icon: Lock, title: 'Open Source', desc: 'Full parser source on GitHub under MIT license. Read it, build it, self-host it.' },
+  { icon: Shield, title: 'CSP Network Block', desc: 'Content Security Policy blocks all third-party connections. No data leaves to external servers.' },
+  { icon: Lock, title: 'Auditable Code', desc: 'Parser source available for security review. No obfuscation, no minified blobs.' },
   { icon: FileCode, title: 'SRI Verified', desc: 'Subresource integrity hashes ensure the browser rejects any modified scripts.' },
 ]
 
 const stats = [
-  { val: '0', label: 'Network requests' },
+  { val: '0 B', label: 'Data uploaded' },
   { val: '100%', label: 'Client-side' },
   { val: 'WASM', label: 'Parsing engine' },
-  { val: 'MIT', label: 'Open source' },
+  { val: 'CSP', label: 'Network blocked' },
 ]
 
 const useCases = [
@@ -47,7 +47,7 @@ const useCases = [
 
 const faqs = [
   { q: 'What STDF version?', a: 'V4 — covers 90%+ of modern ATE output including Advantest, Teradyne, and Cohu.' },
-  { q: 'Is my data private?', a: 'Yes. Zero network requests. CSP enforced. Check DevTools to verify yourself.' },
+  { q: 'Is my data private?', a: 'Yes. Your files are parsed locally — no data is uploaded. CSP headers block outbound connections. Verify in DevTools.' },
   { q: 'STDF to Excel?', a: 'We output CSV which Excel opens natively. Just double-click.' },
   { q: 'Compressed files?', a: '.stdf.gz supported. Auto-detected and decompressed.' },
 ]

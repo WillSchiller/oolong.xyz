@@ -31,10 +31,10 @@ const features = [
 ]
 
 const stats = [
-  { val: '0', label: '網路請求' },
+  { val: '0 B', label: '上傳資料量' },
   { val: '100%', label: '瀏覽器端處理' },
   { val: 'WASM', label: '解析引擎' },
-  { val: 'MIT', label: '開放原始碼' },
+  { val: 'CSP', label: '網路封鎖' },
 ]
 
 const useCases = [

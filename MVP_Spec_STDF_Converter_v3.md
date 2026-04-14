@@ -9,8 +9,7 @@ April 2026
 **1. What We're Building**
 
 **A single web page** where a semiconductor engineer can drag-and-drop
-an STDF file and get a downloadable CSV. No login, no dashboard, no AI.
-Just conversion.
+STDF files and get a downloadable CSV or comprehensive yield dashboard. No login, no server-side analytics, no AI. Just conversion and comparison.
 
 **The angle:** This isn't just a converter --- it's the most private
 STDF converter ever built. Your data never leaves the browser. We prove
@@ -34,11 +33,11 @@ privacy the feature, not just a checkbox.
 
 **2. User Story**
 
-As a test engineer at an OSAT in Vietnam, I have an STDF binary file
-from our Advantest V93000. I need to get this data into Excel/CSV so I
+As a test engineer at an OSAT in Vietnam, I have STDF binary files
+from our Advantest V93000. I need to visualize this data or get it into Excel/CSV so I
 can do my yield analysis. Currently I either use a Python script I found
 on GitHub that half-works, pay for Galaxy Examinator, or ask a
-colleague. I want to go to a website, drop my file, and download a CSV
+colleague. I want to go to a website, drop my files, and see a dashboard
 in under 30 seconds. And I need to know my proprietary test data stays
 on my machine --- I'd get fired if our yield data leaked.
 
@@ -59,7 +58,7 @@ on my machine --- I'd get fired if our yield data leaked.
 5.  Privacy trust badges (see Section 5) displayed prominently near the
     drop zone
 
-6.  Large drag-and-drop zone (accepts .stdf, .std, .stdf.gz files)
+6.  Large drag-and-drop zone (accepts multiple .stdf, .std, .stdf.gz files)
 
 7.  Below the fold: SEO content explaining what STDF is, why engineers
     need conversion, supported formats
@@ -68,12 +67,11 @@ on my machine --- I'd get fired if our yield data leaked.
 
   ---------- -------------------------------- ---------------------------------------------------------------------------------------------------------------------------------------
   **Step**   **User Action**                  **System Behavior**
-  **1**      Drops .stdf file onto page       File loaded into browser memory via FileReader API. No server upload. CSP headers block all outbound connections.
-  **2**      Sees progress bar                WASM parser reads binary STDF, extracts records. Progress: "Parsing\... 12,847 records found"
-  **3**      Sees preview table               First 50 rows in HTML table. Columns: Part\_ID, X, Y, Hard\_Bin, Soft\_Bin, Pass/Fail, Site, plus parametric test results as columns.
-  **4**      Sees yield stat (nice-to-have)   Below preview: "12,847 devices \| 12,103 pass \| 94.2% yield". Teaser for future dashboard.
-  **5**      Clicks "Download CSV"            Generate CSV blob in browser, trigger download. Filename: \[original\]\_converted.csv
-  **6**      Sees waitlist banner             Non-blocking: "Want yield analysis, wafer maps, and AI insights? Join the waitlist." + email input.
+  **1**      Drops .stdf files onto page      Files loaded into browser memory via FileReader API. No server upload. CSP headers block all outbound connections.
+  **2**      Sees progress bar                WASM parser sequentially reads binary STDFs, extracts records. Progress: "Parsing... File 1/2... 12,847 records found"
+  **3**      Clicks "Download CSV"            Generate CSV blob for each file in browser, trigger multi-download.
+  **4**      Auto-scrolls to Dashboard      Full-width dashboard opens showing multi-file comparative yield stats, Wafer Maps, Pareto, and overlaid Histograms.
+  **5**      Sees waitlist banner             Non-blocking: "yield dashboards coming soon" + email input at bottom of page.
   ---------- -------------------------------- ---------------------------------------------------------------------------------------------------------------------------------------
 
 **3.3 CSV Output Format**
@@ -389,8 +387,6 @@ else on free tiers.
   -------------------------- ------------ -----------------------------------------
   **Feature**                **When**     **Why Not Now**
   User accounts / login      Phase 2      Adds friction. Free tool = no login.
-  Yield dashboard / charts   Phase 2      Ship converter, validate traffic first.
-  Wafer map visualization    Phase 2--3   Cool but not the hook.
   AI/LLM explanations        Phase 3      Needs backend, API costs, auth.
   Anomaly detection          Phase 4      Needs multiple uploads of data.
   Payment / Stripe           Phase 4      No point until value proven.
@@ -402,7 +398,7 @@ else on free tiers.
 
 Phase 1 is done when:
 
-8.  User can visit page, drop .stdf file, see preview, download CSV
+8.  User can visit page, drop multiple .stdf files, get comparative dashboard, download CSVs
 
 9.  Parser handles Advantest V93000 STDF V4 output (little-endian)
 

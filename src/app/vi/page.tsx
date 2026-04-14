@@ -31,10 +31,10 @@ const features = [
 ]
 
 const stats = [
-  { val: '0', label: 'Yêu cầu mạng' },
+  { val: '0 B', label: 'Dữ liệu tải lên' },
   { val: '100%', label: 'Xử lý trên máy' },
   { val: 'WASM', label: 'Phân tích' },
-  { val: 'MIT', label: 'Mã nguồn mở' },
+  { val: 'CSP', label: 'Chặn mạng' },
 ]
 
 const useCases = [
