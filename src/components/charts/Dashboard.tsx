@@ -1,12 +1,13 @@
 'use client'
 
-import { useState, useMemo, useRef } from 'react'
-import { Download, Loader2, ArrowUpRight, ArrowDownRight, FileSpreadsheet } from 'lucide-react'
+import { useState, useMemo, useRef, useEffect } from 'react'
+import { Download, Loader2, ArrowUpRight, ArrowDownRight, FileSpreadsheet, Brain } from 'lucide-react'
 import { parseCSV } from '@/lib/csvparse'
 import type { ParseResult } from '@/lib/stdf'
 import { compareFiles, type ComparisonResult } from '@/lib/compare'
 import { exportReport } from '@/lib/export'
 import { runSingleFileRules, runComparisonRules } from '@/lib/rules'
+import { classifyWaferPattern, type InferenceResult } from '@/lib/inference'
 import { AlertPanel } from './AlertPanel'
 import { WaferMap } from './WaferMap'
 import { BinPareto } from './BinPareto'
@@ -95,6 +96,8 @@ export function Dashboard({ results }: DashboardProps) {
   const [waferColor, setWaferColor] = useState<'pass_fail' | 'hard_bin'>('pass_fail')
   const dashRef = useRef<HTMLDivElement>(null)
   const [downloading, setDownloading] = useState(false)
+  const [classification, setClassification] = useState<InferenceResult | null>(null)
+  const [classifying, setClassifying] = useState(false)
 
   const activeDataset = parsedDatasets[selectedDatasetIdx]
   const allTestNames = Array.from(new Set(parsedDatasets.flatMap(d => d.data.testNames)))
@@ -109,6 +112,17 @@ export function Dashboard({ results }: DashboardProps) {
     }
     return []
   }, [parsedDatasets])
+
+  useEffect(() => {
+    if (!activeDataset) return
+    const hasCoords = activeDataset.data.devices.some(d => d.x_coord !== -32768 && d.y_coord !== -32768)
+    if (!hasCoords) { setClassification(null); return }
+    setClassifying(true)
+    classifyWaferPattern(activeDataset.data.devices).then(r => {
+      setClassification(r)
+      setClassifying(false)
+    }).catch(() => setClassifying(false))
+  }, [activeDataset])
 
   if (parsedDatasets.length === 0 || !activeDataset || activeDataset.data.devices.length === 0) return null
 
@@ -305,6 +319,37 @@ export function Dashboard({ results }: DashboardProps) {
                 <div className="border border-black/10 rounded-xl p-4 bg-white">
                   <WaferMap devices={activeDataset.data.devices} colorBy={waferColor} />
                 </div>
+                {/* AI Classification */}
+                {classifying && (
+                  <div className="mt-3 p-3 bg-neutral-50 rounded-lg flex items-center gap-2">
+                    <Loader2 className="w-4 h-4 text-neutral-400 animate-spin" />
+                    <span className="text-xs text-neutral-500">Classifying pattern...</span>
+                  </div>
+                )}
+                {classification && !classifying && (
+                  <div className="mt-3 p-3 bg-neutral-50 border border-neutral-200 rounded-lg">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Brain className="w-4 h-4 text-neutral-500" />
+                      <span className="text-xs font-semibold text-neutral-700">Pattern Classification</span>
+                      <span className="text-[10px] text-neutral-400 ml-auto">268KB local model · WebGPU</span>
+                    </div>
+                    <div className="flex items-baseline gap-2 mb-2">
+                      <span className="text-lg font-bold text-black">{classification.prediction}</span>
+                      <span className="text-sm font-mono text-neutral-500">{(classification.confidence * 100).toFixed(1)}%</span>
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {Object.entries(classification.matrix)
+                        .sort(([,a], [,b]) => b - a)
+                        .map(([label, prob]) => (
+                          <span key={label} className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
+                            label === classification.prediction ? 'bg-black text-white' : 'bg-neutral-100 text-neutral-500'
+                          }`}>
+                            {label} {(prob * 100).toFixed(0)}%
+                          </span>
+                        ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </>
