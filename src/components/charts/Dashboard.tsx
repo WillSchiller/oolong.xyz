@@ -5,6 +5,8 @@ import { Download, Loader2, ArrowUpRight, ArrowDownRight } from 'lucide-react'
 import { parseCSV } from '@/lib/csvparse'
 import type { ParseResult } from '@/lib/stdf'
 import { compareFiles, type ComparisonResult } from '@/lib/compare'
+import { runSingleFileRules, runComparisonRules } from '@/lib/rules'
+import { AlertPanel } from './AlertPanel'
 import { WaferMap } from './WaferMap'
 import { BinPareto } from './BinPareto'
 import { Histogram } from './Histogram'
@@ -97,6 +99,16 @@ export function Dashboard({ results }: DashboardProps) {
   const allTestNames = Array.from(new Set(parsedDatasets.flatMap(d => d.data.testNames)))
   const testName = selectedTest || allTestNames[0] || ''
 
+  const alerts = useMemo(() => {
+    if (parsedDatasets.length === 2) {
+      return runComparisonRules(parsedDatasets[0].data, parsedDatasets[1].data, parsedDatasets[0].name, parsedDatasets[1].name)
+    }
+    if (parsedDatasets.length === 1) {
+      return runSingleFileRules(parsedDatasets[0].data)
+    }
+    return []
+  }, [parsedDatasets])
+
   if (parsedDatasets.length === 0 || !activeDataset || activeDataset.data.devices.length === 0) return null
 
   const hasCoords = activeDataset.data.devices.some(d => d.x_coord !== -32768 && d.y_coord !== -32768)
@@ -160,6 +172,9 @@ export function Dashboard({ results }: DashboardProps) {
           ))}
         </div>
       )}
+
+      {/* Alerts */}
+      <AlertPanel alerts={alerts} />
 
       {/* Parametric shifts table — comparison only */}
       {comparison && comparison.parametricShifts.length > 0 && (
