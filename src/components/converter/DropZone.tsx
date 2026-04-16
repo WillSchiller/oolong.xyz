@@ -35,6 +35,7 @@ export function DropZone({ labels, onComplete }: DropZoneProps) {
   const [showFeedback, setShowFeedback] = useState(false)
   const [feedback, setFeedback] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
+  const folderRef = useRef<HTMLInputElement>(null)
 
   const handleFiles = useCallback(async (incomingFiles: File[]) => {
     setFiles(incomingFiles)
@@ -65,11 +66,35 @@ export function DropZone({ labels, onComplete }: DropZoneProps) {
     }
   }, [onComplete])
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
+  const handleDrop = useCallback(async (e: React.DragEvent) => {
     e.preventDefault()
     setIsDragging(false)
-    const f = e.dataTransfer.files[0]
-    if (f) handleFiles([f])
+    const items = Array.from(e.dataTransfer.items)
+    const collected: File[] = []
+    async function walkEntry(entry: FileSystemEntry) {
+      if (entry.isFile) {
+        const file = await new Promise<File>(r => (entry as FileSystemFileEntry).file(r))
+        const n = file.name.toLowerCase()
+        if (n.endsWith('.stdf') || n.endsWith('.std') || n.endsWith('.stdf.gz')) collected.push(file)
+      } else if (entry.isDirectory) {
+        const reader = (entry as FileSystemDirectoryEntry).createReader()
+        const entries = await new Promise<FileSystemEntry[]>(r => reader.readEntries(r))
+        for (const child of entries) await walkEntry(child)
+      }
+    }
+    for (const item of items) {
+      const entry = item.webkitGetAsEntry?.()
+      if (entry) {
+        await walkEntry(entry)
+      } else if (item.kind === 'file') {
+        const f = item.getAsFile()
+        if (f) {
+          const n = f.name.toLowerCase()
+          if (n.endsWith('.stdf') || n.endsWith('.std') || n.endsWith('.stdf.gz')) collected.push(f)
+        }
+      }
+    }
+    if (collected.length > 0) handleFiles(collected)
   }, [handleFiles])
 
   const handleDownload = () => {
@@ -120,10 +145,26 @@ export function DropZone({ labels, onComplete }: DropZoneProps) {
           ref={inputRef}
           type="file"
           accept=".stdf,.std,.gz"
+          multiple
           className="hidden"
           onChange={(e) => {
             const uploadedFiles = Array.from(e.target.files || [])
             if (uploadedFiles.length > 0) handleFiles(uploadedFiles)
+          }}
+        />
+        <input
+          ref={folderRef}
+          type="file"
+          // @ts-expect-error webkitdirectory non-standard
+          webkitdirectory=""
+          className="hidden"
+          onChange={(e) => {
+            const allFiles = Array.from(e.target.files || [])
+            const stdf = allFiles.filter(f => {
+              const n = f.name.toLowerCase()
+              return n.endsWith('.stdf') || n.endsWith('.std') || n.endsWith('.stdf.gz')
+            })
+            if (stdf.length > 0) handleFiles(stdf)
           }}
         />
 
@@ -136,9 +177,12 @@ export function DropZone({ labels, onComplete }: DropZoneProps) {
             <p className="text-sm text-black/50 mb-4">{labels.dropSubtitle}</p>
             <div className="flex items-center justify-center gap-3 flex-wrap">
               <button onClick={() => inputRef.current?.click()} className="px-4 py-2 text-sm font-medium text-black/70 border border-black/15 rounded-lg hover:border-black/30 transition-colors">
-                Browse files
+                Files
               </button>
-              <S3Picker onFile={(f) => handleFiles([f])} />
+              <button onClick={() => folderRef.current?.click()} className="px-4 py-2 text-sm font-medium text-black/70 border border-black/15 rounded-lg hover:border-black/30 transition-colors">
+                Folder
+              </button>
+              <S3Picker multiple onFile={(f) => handleFiles([f])} onFiles={(fs) => handleFiles(fs)} />
             </div>
             <p className="text-xs text-black/30 font-mono tracking-wide mt-4">{labels.formats}</p>
           </>

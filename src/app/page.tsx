@@ -6,6 +6,7 @@ import { Shield, Code2, Lock, FileCode, ChevronDown, Globe, Database, FileSpread
 import { DropZone } from '@/components/converter/DropZone'
 import { WaitlistForm } from '@/components/converter/WaitlistForm'
 import { Dashboard } from '@/components/charts/Dashboard'
+import { BatchTriage } from '@/components/charts/BatchTriage'
 import { RecentSessions } from '@/components/converter/RecentSessions'
 import type { ParseResult } from '@/lib/stdf'
 
@@ -123,7 +124,7 @@ export default function Home() {
                 STDF to CSV
               </h1>
               <p className="text-lg sm:text-xl text-neutral-500 mb-3 font-light">Free · Instant · Provably private</p>
-              <p className="text-sm text-neutral-400 mb-14">Extract test limits, find 4σ outliers, export the report. All in your browser.</p>
+              <p className="text-sm text-neutral-400 mb-14">Drop a whole lot. See the bad wafers in seconds. Export reports. All in your browser.</p>
               
               <div className="flex flex-wrap border-t border-neutral-200">
                 {stats.map((s, i) => (
@@ -157,7 +158,7 @@ export default function Home() {
       {results && results.length > 0 && (
         <section ref={dashboardRef} className="py-20 lg:py-32 bg-white border-t border-gray-200">
           <div className="w-full px-6 sm:px-8 lg:px-12 max-w-7xl mx-auto">
-            <Dashboard results={results} />
+            {results.length > 1 ? <BatchTriage results={results} /> : <Dashboard results={results} />}
           </div>
         </section>
       )}
