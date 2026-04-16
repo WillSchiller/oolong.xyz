@@ -1,6 +1,7 @@
 'use client'
 
-import { AlertTriangle, AlertCircle, Info } from 'lucide-react'
+import { useState } from 'react'
+import { AlertTriangle, AlertCircle, Info, ChevronDown } from 'lucide-react'
 import type { Alert } from '@/lib/rules'
 
 interface AlertPanelProps {
@@ -19,7 +20,11 @@ const colors = {
   info: { bg: 'bg-blue-50', border: 'border-blue-200', icon: 'text-blue-500', text: 'text-blue-900', detail: 'text-blue-700' },
 }
 
+const PREVIEW_COUNT = 5
+
 export function AlertPanel({ alerts }: AlertPanelProps) {
+  const [expanded, setExpanded] = useState(false)
+
   if (alerts.length === 0) {
     return (
       <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl">
@@ -34,6 +39,8 @@ export function AlertPanel({ alerts }: AlertPanelProps) {
 
   const critical = alerts.filter(a => a.severity === 'critical').length
   const warning = alerts.filter(a => a.severity === 'warning').length
+  const visible = expanded ? alerts : alerts.slice(0, PREVIEW_COUNT)
+  const hiddenCount = alerts.length - PREVIEW_COUNT
 
   return (
     <div className="space-y-3">
@@ -43,7 +50,7 @@ export function AlertPanel({ alerts }: AlertPanelProps) {
         {warning > 0 && <span className="px-2 py-0.5 bg-amber-100 text-amber-700 text-xs font-semibold rounded-full">{warning} warning</span>}
       </div>
       <div className="space-y-2">
-        {alerts.map((alert, i) => {
+        {visible.map((alert, i) => {
           const Icon = icons[alert.severity]
           const c = colors[alert.severity]
           return (
@@ -59,6 +66,15 @@ export function AlertPanel({ alerts }: AlertPanelProps) {
           )
         })}
       </div>
+      {hiddenCount > 0 && (
+        <button
+          onClick={() => setExpanded(!expanded)}
+          className="flex items-center gap-1.5 text-xs text-neutral-500 hover:text-neutral-700 transition-colors"
+        >
+          <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+          {expanded ? `Collapse` : `Show ${hiddenCount} more`}
+        </button>
+      )}
     </div>
   )
 }

@@ -199,9 +199,6 @@ export function Dashboard({ results }: DashboardProps) {
         </div>
       )}
 
-      {/* Alerts */}
-      <AlertPanel alerts={alerts} />
-
       {/* Parametric shifts table — comparison only */}
       {comparison && comparison.parametricShifts.length > 0 && (
         <div>
@@ -389,6 +386,9 @@ export function Dashboard({ results }: DashboardProps) {
           </div>
         </div>
       )}
+
+      {/* Alerts — below charts so the wafer map loads first */}
+      <AlertPanel alerts={alerts} />
     </div>
   )
 }

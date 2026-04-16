@@ -230,9 +230,9 @@ export function BatchTriage({ results }: BatchTriageProps) {
       </div>
 
       {/* Drill-down dashboard */}
-      {selectedResult && (
+      {selectedResult && selectedIdx !== null && (
         <div className="pt-4 border-t border-neutral-200">
-          <Dashboard results={selectedResult} />
+          <Dashboard key={selectedIdx} results={selectedResult} />
         </div>
       )}
     </div>
