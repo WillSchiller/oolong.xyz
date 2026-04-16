@@ -1,6 +1,6 @@
 import type { DeviceRow } from './csvparse'
 
-export const LABELS = ['Center', 'Donut', 'Edge-Loc', 'Edge-Ring', 'Loc', 'Near-full', 'Random', 'Scratch'] as const
+export const LABELS = ['Normal', 'Center', 'Donut', 'Edge-Loc', 'Edge-Ring', 'Loc', 'Near-full', 'Random', 'Scratch'] as const
 export type DefectClass = typeof LABELS[number]
 export const CONFIDENCE_THRESHOLD = 0.6
 
