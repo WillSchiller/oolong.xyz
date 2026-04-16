@@ -1,7 +1,7 @@
 import { openDB, type IDBPDatabase } from 'idb'
 
 const DB_NAME = 'oolong'
-const DB_VERSION = 1
+const DB_VERSION = 2
 
 interface OolongDB {
   sessions: {
@@ -18,6 +18,20 @@ interface OolongDB {
       waferId: string
       recordCount: number
       warnings: string[]
+      createdAt: number
+    }
+  }
+  labels: {
+    key: string
+    value: {
+      id: string
+      fileName: string
+      lotId: string
+      waferId: string
+      modelPrediction: string
+      modelConfidence: number
+      correctLabel: string
+      tensor: number[]
       createdAt: number
     }
   }
@@ -38,6 +52,9 @@ function getDb() {
         }
         if (!db.objectStoreNames.contains('settings')) {
           db.createObjectStore('settings')
+        }
+        if (!db.objectStoreNames.contains('labels')) {
+          db.createObjectStore('labels', { keyPath: 'id' })
         }
       },
     })
@@ -93,6 +110,32 @@ export async function deleteSession(id: string) {
 export async function clearSessions() {
   const db = await getDb()
   await db.clear('sessions')
+}
+
+export async function saveLabel(label: {
+  fileName: string
+  lotId: string
+  waferId: string
+  modelPrediction: string
+  modelConfidence: number
+  correctLabel: string
+  tensor: number[]
+}) {
+  const db = await getDb()
+  const id = `${label.fileName}-${Date.now()}`
+  await db.put('labels', { ...label, id, createdAt: Date.now() })
+  return id
+}
+
+export async function getLabels() {
+  const db = await getDb()
+  const all = await db.getAll('labels')
+  return all.sort((a, b) => b.createdAt - a.createdAt)
+}
+
+export async function deleteLabel(id: string) {
+  const db = await getDb()
+  await db.delete('labels', id)
 }
 
 export async function saveSetting(key: string, value: unknown) {

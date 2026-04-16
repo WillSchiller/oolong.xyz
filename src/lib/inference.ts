@@ -1,7 +1,8 @@
 import type { DeviceRow } from './csvparse'
 
-const LABELS = ['Center', 'Donut', 'Edge-Loc', 'Edge-Ring', 'Loc', 'Near-full', 'Random', 'Scratch'] as const
+export const LABELS = ['Center', 'Donut', 'Edge-Loc', 'Edge-Ring', 'Loc', 'Near-full', 'Random', 'Scratch'] as const
 export type DefectClass = typeof LABELS[number]
+export const CONFIDENCE_THRESHOLD = 0.6
 
 export interface InferenceResult {
   prediction: DefectClass
@@ -23,7 +24,7 @@ async function getSession() {
   return session!
 }
 
-function buildTensor(devices: DeviceRow[]): Float32Array {
+export function buildTensor(devices: DeviceRow[]): Float32Array {
   const size = 96
   const tensor = new Float32Array(3 * size * size)
 

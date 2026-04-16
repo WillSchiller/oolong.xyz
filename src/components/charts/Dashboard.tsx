@@ -7,7 +7,8 @@ import type { ParseResult } from '@/lib/stdf'
 import { compareFiles, type ComparisonResult } from '@/lib/compare'
 import { exportReport } from '@/lib/export'
 import { runSingleFileRules, runComparisonRules } from '@/lib/rules'
-import { classifyWaferPattern, type InferenceResult } from '@/lib/inference'
+import { classifyWaferPattern, buildTensor, LABELS, CONFIDENCE_THRESHOLD, type InferenceResult, type DefectClass } from '@/lib/inference'
+import { saveLabel } from '@/lib/db'
 import { AlertPanel } from './AlertPanel'
 import { WaferMap } from './WaferMap'
 import { BinPareto } from './BinPareto'
@@ -98,6 +99,8 @@ export function Dashboard({ results }: DashboardProps) {
   const [downloading, setDownloading] = useState(false)
   const [classification, setClassification] = useState<InferenceResult | null>(null)
   const [classifying, setClassifying] = useState(false)
+  const [reclassifying, setReclassifying] = useState(false)
+  const [userLabel, setUserLabel] = useState<DefectClass | null>(null)
 
   const activeDataset = parsedDatasets[selectedDatasetIdx]
   const allTestNames = Array.from(new Set(parsedDatasets.flatMap(d => d.data.testNames)))
@@ -115,6 +118,8 @@ export function Dashboard({ results }: DashboardProps) {
 
   useEffect(() => {
     if (!activeDataset) return
+    setUserLabel(null)
+    setReclassifying(false)
     const hasCoords = activeDataset.data.devices.some(d => d.x_coord !== -32768 && d.y_coord !== -32768)
     if (!hasCoords) { setClassification(null); return }
     setClassifying(true)
@@ -123,6 +128,22 @@ export function Dashboard({ results }: DashboardProps) {
       setClassifying(false)
     }).catch(() => setClassifying(false))
   }, [activeDataset])
+
+  const saveCorrection = async (label: DefectClass) => {
+    if (!activeDataset) return
+    const tensor = buildTensor(activeDataset.data.devices)
+    await saveLabel({
+      fileName: activeDataset.name,
+      lotId: activeDataset.data.devices[0]?.lot_id || '',
+      waferId: activeDataset.data.devices[0]?.wafer_id || '',
+      modelPrediction: classification?.prediction || 'none',
+      modelConfidence: classification?.confidence || 0,
+      correctLabel: label,
+      tensor: Array.from(tensor),
+    })
+    setUserLabel(label)
+    setReclassifying(false)
+  }
 
   if (parsedDatasets.length === 0 || !activeDataset || activeDataset.data.devices.length === 0) return null
 
@@ -323,30 +344,77 @@ export function Dashboard({ results }: DashboardProps) {
                     <span className="text-xs text-neutral-500">Classifying pattern...</span>
                   </div>
                 )}
-                {classification && !classifying && (
-                  <div className="mt-3 p-3 bg-neutral-50 border border-neutral-200 rounded-lg">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Brain className="w-4 h-4 text-neutral-500" />
-                      <span className="text-xs font-semibold text-neutral-700">Pattern Classification</span>
-                      <span className="text-[10px] text-neutral-400 ml-auto">268KB local model · WebGPU</span>
+                {classification && !classifying && (() => {
+                  const confident = classification.confidence >= CONFIDENCE_THRESHOLD
+                  const displayLabel = userLabel || (confident ? classification.prediction : null)
+                  return (
+                    <div className="mt-3 p-3 bg-neutral-50 border border-neutral-200 rounded-lg">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Brain className="w-4 h-4 text-neutral-500" />
+                        <span className="text-xs font-semibold text-neutral-700">Pattern Classification</span>
+                        <span className="text-[10px] text-neutral-400 ml-auto">Local inference · labels stay private</span>
+                      </div>
+
+                      {userLabel ? (
+                        <div className="flex items-baseline gap-2 mb-1">
+                          <span className="text-lg font-bold text-emerald-700">{userLabel}</span>
+                          <span className="text-xs text-emerald-600">✓ labeled by you</span>
+                        </div>
+                      ) : confident ? (
+                        <div className="flex items-baseline gap-2 mb-1">
+                          <span className="text-lg font-bold text-black">{classification.prediction}</span>
+                          <span className="text-sm font-mono text-neutral-500">{(classification.confidence * 100).toFixed(0)}% confidence</span>
+                        </div>
+                      ) : (
+                        <div className="mb-1">
+                          <span className="text-sm text-neutral-500 italic">Inconclusive — top guess {classification.prediction} ({(classification.confidence * 100).toFixed(0)}%)</span>
+                        </div>
+                      )}
+
+                      {!reclassifying && (
+                        <div className="flex items-center gap-2 mt-2">
+                          <button
+                            onClick={() => setReclassifying(true)}
+                            className="text-[11px] text-neutral-500 hover:text-neutral-800 transition-colors underline underline-offset-2"
+                          >
+                            {displayLabel ? 'Reclassify' : 'Label manually'}
+                          </button>
+                          {!userLabel && confident && (
+                            <button
+                              onClick={() => saveCorrection(classification.prediction)}
+                              className="text-[11px] text-neutral-500 hover:text-emerald-700 transition-colors underline underline-offset-2"
+                            >
+                              Confirm correct
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      {reclassifying && (
+                        <div className="mt-3 pt-3 border-t border-neutral-200">
+                          <p className="text-[11px] text-neutral-500 mb-2">Pick the correct pattern (stays on your device):</p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {LABELS.map(label => (
+                              <button
+                                key={label}
+                                onClick={() => saveCorrection(label)}
+                                className="text-xs px-2.5 py-1 border border-neutral-200 rounded hover:bg-black hover:text-white hover:border-black transition-colors"
+                              >
+                                {label}
+                              </button>
+                            ))}
+                          </div>
+                          <button
+                            onClick={() => setReclassifying(false)}
+                            className="text-[11px] text-neutral-400 hover:text-neutral-600 transition-colors mt-2"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      )}
                     </div>
-                    <div className="flex items-baseline gap-2 mb-2">
-                      <span className="text-lg font-bold text-black">{classification.prediction}</span>
-                      <span className="text-sm font-mono text-neutral-500">{(classification.confidence * 100).toFixed(1)}%</span>
-                    </div>
-                    <div className="flex flex-wrap gap-1">
-                      {Object.entries(classification.matrix)
-                        .sort(([,a], [,b]) => b - a)
-                        .map(([label, prob]) => (
-                          <span key={label} className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
-                            label === classification.prediction ? 'bg-black text-white' : 'bg-neutral-100 text-neutral-500'
-                          }`}>
-                            {label} {(prob * 100).toFixed(0)}%
-                          </span>
-                        ))}
-                    </div>
-                  </div>
-                )}
+                  )
+                })()}
               </div>
             )}
           </>
