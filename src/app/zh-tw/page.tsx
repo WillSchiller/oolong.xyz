@@ -6,7 +6,18 @@ import { Shield, Code2, Lock, FileCode, ChevronDown, Database, FileSpreadsheet, 
 import { DropZone } from '@/components/converter/DropZone'
 import { WaitlistForm } from '@/components/converter/WaitlistForm'
 import { Dashboard } from '@/components/charts/Dashboard'
+import { BatchTriage } from '@/components/charts/BatchTriage'
+import { RecentSessions } from '@/components/converter/RecentSessions'
 import type { ParseResult } from '@/lib/stdf'
+
+async function loadDemo(): Promise<{ file: File; result: ParseResult }[]> {
+  const { parseStdf } = await import('@/lib/stdf')
+  const res = await fetch('/demo.stdf')
+  const blob = await res.blob()
+  const file = new File([blob], 'demo_lot.stdf', { type: 'application/octet-stream' })
+  const result = await parseStdf(file)
+  return [{ file, result }]
+}
 
 const dropLabels = {
   dropTitle: '將 STDF 檔案拖放到此處',
@@ -53,6 +64,7 @@ const faqs = [
 
 export default function ZhTwPage() {
   const [results, setResults] = useState<{file: File, result: ParseResult}[] | null>(null)
+  const [loadingDemo, setLoadingDemo] = useState(false)
   const dashboardRef = useRef<HTMLElement>(null)
 
   return (
@@ -129,6 +141,28 @@ export default function ZhTwPage() {
                 setResults(res)
                 setTimeout(() => dashboardRef.current?.scrollIntoView({ behavior: 'smooth' }), 100)
               }} />
+              <div className="mt-3 text-center">
+                <button
+                  onClick={async () => {
+                    if (loadingDemo) return
+                    setLoadingDemo(true)
+                    try {
+                      const res = await loadDemo()
+                      setResults(res)
+                      setTimeout(() => dashboardRef.current?.scrollIntoView({ behavior: 'smooth' }), 100)
+                    } finally {
+                      setLoadingDemo(false)
+                    }
+                  }}
+                  className="text-xs text-neutral-400 hover:text-neutral-700 transition-colors underline underline-offset-2"
+                >
+                  {loadingDemo ? '載入中...' : '使用示範資料試試'}
+                </button>
+              </div>
+              <RecentSessions onRestore={(res) => {
+                setResults(res)
+                setTimeout(() => dashboardRef.current?.scrollIntoView({ behavior: 'smooth' }), 100)
+              }} />
             </div>
           </div>
         </div>
@@ -140,7 +174,7 @@ export default function ZhTwPage() {
       {results && results.length > 0 && (
         <section ref={dashboardRef} className="py-20 lg:py-32 bg-white border-t border-gray-200">
           <div className="w-full px-6 sm:px-8 lg:px-12 max-w-7xl mx-auto">
-            <Dashboard results={results} />
+            {results.length > 1 ? <BatchTriage results={results} /> : <Dashboard results={results} />}
           </div>
         </section>
       )}

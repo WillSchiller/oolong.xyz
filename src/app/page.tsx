@@ -53,8 +53,18 @@ const faqs = [
   { q: 'Compressed files?', a: '.stdf.gz supported. Auto-detected and decompressed.' },
 ]
 
+async function loadDemo(): Promise<{ file: File; result: ParseResult }[]> {
+  const { parseStdf } = await import('@/lib/stdf')
+  const res = await fetch('/demo.stdf')
+  const blob = await res.blob()
+  const file = new File([blob], 'demo_lot.stdf', { type: 'application/octet-stream' })
+  const result = await parseStdf(file)
+  return [{ file, result }]
+}
+
 export default function Home() {
   const [results, setResults] = useState<{file: File, result: ParseResult}[] | null>(null)
+  const [loadingDemo, setLoadingDemo] = useState(false)
   const dashboardRef = useRef<HTMLElement>(null)
 
   return (
@@ -143,6 +153,24 @@ export default function Home() {
                   setTimeout(() => dashboardRef.current?.scrollIntoView({ behavior: 'smooth' }), 100)
                 }}
               />
+              <div className="mt-3 text-center">
+                <button
+                  onClick={async () => {
+                    if (loadingDemo) return
+                    setLoadingDemo(true)
+                    try {
+                      const res = await loadDemo()
+                      setResults(res)
+                      setTimeout(() => dashboardRef.current?.scrollIntoView({ behavior: 'smooth' }), 100)
+                    } finally {
+                      setLoadingDemo(false)
+                    }
+                  }}
+                  className="text-xs text-neutral-400 hover:text-neutral-700 transition-colors underline underline-offset-2"
+                >
+                  {loadingDemo ? 'Loading...' : 'Try with demo data'}
+                </button>
+              </div>
               <RecentSessions onRestore={(res) => {
                 setResults(res)
                 setTimeout(() => dashboardRef.current?.scrollIntoView({ behavior: 'smooth' }), 100)

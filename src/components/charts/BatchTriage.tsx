@@ -7,6 +7,7 @@ import { runSingleFileRules, type Alert } from '@/lib/rules'
 import type { ParseResult } from '@/lib/stdf'
 import { exportReport } from '@/lib/export'
 import { Dashboard } from './Dashboard'
+import { YieldTrend } from './YieldTrend'
 
 interface BatchTriageProps {
   results: { file: File, result: ParseResult }[]
@@ -29,6 +30,8 @@ export function BatchTriage({ results }: BatchTriageProps) {
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null)
   const [sortBy, setSortBy] = useState<'severity' | 'yield' | 'name'>('severity')
   const [exporting, setExporting] = useState(false)
+  const [targetYield, setTargetYield] = useState<number | undefined>(undefined)
+  const [targetInput, setTargetInput] = useState('')
 
   const rows = useMemo(() => {
     return results.map((r, idx): TriageRow => {
@@ -184,6 +187,38 @@ export function BatchTriage({ results }: BatchTriageProps) {
           </p>
         </div>
       </div>
+
+      {/* Yield trend */}
+      {rows.length >= 2 && (
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-semibold text-neutral-800">Yield Trend</h3>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-neutral-400">Target:</span>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                placeholder="e.g. 90"
+                value={targetInput}
+                onChange={e => {
+                  setTargetInput(e.target.value)
+                  const v = parseFloat(e.target.value)
+                  setTargetYield(isNaN(v) ? undefined : v)
+                }}
+                className="w-20 text-xs border border-neutral-200 rounded px-2 py-1 font-mono"
+              />
+              <span className="text-xs text-neutral-400">%</span>
+            </div>
+          </div>
+          <div className="border border-neutral-200 rounded-xl p-4 bg-white">
+            <YieldTrend
+              data={sortedRows.map(r => ({ label: r.wafer !== '—' ? r.wafer : r.name, yieldPct: r.yieldPct }))}
+              targetYield={targetYield}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Controls */}
       <div className="flex items-center justify-between">
