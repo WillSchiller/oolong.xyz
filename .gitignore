@@ -45,3 +45,8 @@ test-data/
 
 # Local Netlify folder
 .netlify
+# ML artifacts (training only — deployed model is tracked explicitly)
+ml/*.onnx
+ml/*.pth
+ml/*.pkl
+ml/*.log

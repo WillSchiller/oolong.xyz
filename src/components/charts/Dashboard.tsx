@@ -420,10 +420,54 @@ export function Dashboard({ results }: DashboardProps) {
           </>
         )}
 
-        <div>
-          <h3 className="text-sm font-semibold text-black mb-3">Bin Pareto</h3>
-          <div className="border border-black/10 rounded-xl p-4 bg-white h-80">
-            <BinPareto devices={activeDataset.data.devices} binType="hard_bin" />
+        <div className="space-y-4">
+          <div>
+            <h3 className="text-sm font-semibold text-black mb-3">Bin Pareto</h3>
+            <div className="border border-black/10 rounded-xl p-4 bg-white h-64">
+              <BinPareto devices={activeDataset.data.devices} binType="hard_bin" />
+            </div>
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-black mb-3">Bin Yield</h3>
+            <div className="border border-black/10 rounded-xl overflow-hidden">
+              <table className="w-full text-sm">
+                <thead className="bg-black/[0.03]">
+                  <tr>
+                    <th className="text-left px-4 py-2 text-xs font-medium text-black/50">Hard Bin</th>
+                    <th className="text-right px-4 py-2 text-xs font-medium text-black/50">Count</th>
+                    <th className="text-right px-4 py-2 text-xs font-medium text-black/50">Yield %</th>
+                    <th className="text-right px-4 py-2 text-xs font-medium text-black/50">P/F</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(() => {
+                    const total = activeDataset.data.devices.length
+                    const binMap = new Map<number, { count: number; pass: boolean }>()
+                    for (const d of activeDataset.data.devices) {
+                      const existing = binMap.get(d.hard_bin)
+                      if (existing) existing.count++
+                      else binMap.set(d.hard_bin, { count: 1, pass: d.pass_fail === 'P' })
+                    }
+                    return Array.from(binMap.entries())
+                      .sort((a, b) => b[1].count - a[1].count)
+                      .map(([bin, { count, pass }]) => (
+                        <tr key={bin} className="border-t border-black/5">
+                          <td className="px-4 py-2 font-mono text-xs">Bin {bin}</td>
+                          <td className="px-4 py-2 text-right font-mono text-xs">{count.toLocaleString()}</td>
+                          <td className="px-4 py-2 text-right font-mono text-xs font-semibold">
+                            {((count / total) * 100).toFixed(1)}%
+                          </td>
+                          <td className="px-4 py-2 text-right">
+                            <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${pass ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                              {pass ? 'PASS' : 'FAIL'}
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                  })()}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>

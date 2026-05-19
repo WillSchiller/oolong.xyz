@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { AlertCircle, AlertTriangle, CheckCircle2, ChevronRight, Download, Loader2 } from 'lucide-react'
+import { AlertCircle, AlertTriangle, CheckCircle2, ChevronRight, Download, Loader2, FileDown } from 'lucide-react'
 import { parseCSV } from '@/lib/csvparse'
 import { runSingleFileRules, type Alert } from '@/lib/rules'
 import type { ParseResult } from '@/lib/stdf'
@@ -73,6 +73,40 @@ export function BatchTriage({ results }: BatchTriageProps) {
     const worstYield = Math.min(...rows.map(r => r.yieldPct))
     return { totalDevices, avgYield, withCritical, worstYield, total: rows.length }
   }, [rows])
+
+  const exportYieldCsv = () => {
+    // Collect all unique bins across all wafers
+    const allBins = new Set<number>()
+    const parsed = rows.map(row => {
+      const data = parseCSV(row.csv)
+      const binMap = new Map<number, number>()
+      for (const d of data.devices) {
+        binMap.set(d.hard_bin, (binMap.get(d.hard_bin) || 0) + 1)
+        allBins.add(d.hard_bin)
+      }
+      return { row, binMap }
+    })
+
+    const binList = Array.from(allBins).sort((a, b) => a - b)
+    const headers = ['Lot', 'Wafer', 'File', 'Devices', 'Pass', 'Fail', 'Yield %', ...binList.map(b => `Bin${b}_Count`), ...binList.map(b => `Bin${b}_Pct`)]
+
+    const dataRows = parsed.map(({ row, binMap }) => {
+      const pass = Math.round(row.devices * row.yieldPct / 100)
+      const fail = row.devices - pass
+      const binCounts = binList.map(b => binMap.get(b) || 0)
+      const binPcts = binList.map(b => row.devices > 0 ? (((binMap.get(b) || 0) / row.devices) * 100).toFixed(2) : '0.00')
+      return [row.lot, row.wafer, row.name, row.devices, pass, fail, row.yieldPct.toFixed(2), ...binCounts, ...binPcts]
+    })
+
+    const csv = [headers, ...dataRows].map(r => r.join(',')).join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `yield_summary_${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
 
   const exportAll = async () => {
     setExporting(true)
@@ -165,14 +199,23 @@ export function BatchTriage({ results }: BatchTriageProps) {
             </button>
           ))}
         </div>
-        <button
-          onClick={exportAll}
-          disabled={exporting}
-          className="flex items-center gap-2 px-4 py-2 bg-black text-white text-sm font-semibold rounded-lg hover:scale-105 transition-all disabled:opacity-50"
-        >
-          {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-          {exporting ? 'Zipping...' : 'Export All'}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={exportYieldCsv}
+            className="flex items-center gap-2 px-4 py-2 border border-black/15 text-black text-sm font-semibold rounded-lg hover:border-black/30 transition-all"
+          >
+            <FileDown className="w-4 h-4" />
+            Yield CSV
+          </button>
+          <button
+            onClick={exportAll}
+            disabled={exporting}
+            className="flex items-center gap-2 px-4 py-2 bg-black text-white text-sm font-semibold rounded-lg hover:scale-105 transition-all disabled:opacity-50"
+          >
+            {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+            {exporting ? 'Zipping...' : 'Export All'}
+          </button>
+        </div>
       </div>
 
       {/* Triage table */}
