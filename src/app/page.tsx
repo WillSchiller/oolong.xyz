@@ -88,6 +88,7 @@ export default function Home() {
             <Link href="/compare" className="text-xs text-white/40 hover:text-white transition-colors">Compare</Link>
             <Link href="/vi" className="text-xs text-white/40 hover:text-white transition-colors">VI</Link>
             <Link href="/zh-tw" className="text-xs text-white/40 hover:text-white transition-colors">繁中</Link>
+            <Link href="/ko" className="text-xs text-white/40 hover:text-white transition-colors">한국어</Link>
             <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="text-xs text-white/40 hover:text-white transition-colors">GitHub</a>
           </div>
         </div>
@@ -292,6 +293,7 @@ export default function Home() {
           <div className="flex items-center gap-4">
             <Link href="/vi" className="text-sm text-white/60 hover:text-white transition-colors">Tiếng Việt</Link>
             <Link href="/zh-tw" className="text-sm text-white/60 hover:text-white transition-colors">繁體中文</Link>
+            <Link href="/ko" className="text-sm text-white/60 hover:text-white transition-colors">한국어</Link>
             <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="text-sm text-white/60 hover:text-white transition-colors">GitHub</a>
             <a href="#" className="text-sm text-white/60 hover:text-white transition-colors">Twitter</a>
           </div>

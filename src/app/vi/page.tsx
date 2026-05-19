@@ -87,6 +87,7 @@ export default function ViPage() {
             <Link href="/compare" className="text-xs text-white/40 hover:text-white transition-colors">So sánh</Link>
             <Link href="/" className="text-xs text-white/40 hover:text-white transition-colors">EN</Link>
             <Link href="/zh-tw" className="text-xs text-white/40 hover:text-white transition-colors">繁中</Link>
+            <Link href="/ko" className="text-xs text-white/40 hover:text-white transition-colors">한국어</Link>
             <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="text-xs text-white/40 hover:text-white transition-colors">GitHub</a>
           </div>
         </div>
@@ -272,6 +273,7 @@ export default function ViPage() {
           <div className="flex items-center gap-4">
             <Link href="/" className="text-sm text-white/60 hover:text-white transition-colors">English</Link>
             <Link href="/zh-tw" className="text-sm text-white/60 hover:text-white transition-colors">繁體中文</Link>
+            <Link href="/ko" className="text-sm text-white/60 hover:text-white transition-colors">한국어</Link>
             <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="text-sm text-white/60 hover:text-white transition-colors">GitHub</a>
           </div>
         </div>
