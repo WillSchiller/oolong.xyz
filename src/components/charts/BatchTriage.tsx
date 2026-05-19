@@ -1,11 +1,10 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { AlertCircle, AlertTriangle, CheckCircle2, ChevronRight, Download, Loader2, FileDown } from 'lucide-react'
+import { AlertCircle, AlertTriangle, CheckCircle2, Download, Loader2, FileDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { parseCSV } from '@/lib/csvparse'
 import { runSingleFileRules, type Alert } from '@/lib/rules'
 import type { ParseResult } from '@/lib/stdf'
-import { exportReport } from '@/lib/export'
 import { Dashboard } from './Dashboard'
 import { YieldTrend } from './YieldTrend'
 
@@ -78,7 +77,6 @@ export function BatchTriage({ results }: BatchTriageProps) {
   }, [rows])
 
   const exportYieldCsv = () => {
-    // Collect all unique bins across all wafers
     const allBins = new Set<number>()
     const parsed = rows.map(row => {
       const data = parseCSV(row.csv)
@@ -89,18 +87,13 @@ export function BatchTriage({ results }: BatchTriageProps) {
       }
       return { row, binMap }
     })
-
     const binList = Array.from(allBins).sort((a, b) => a - b)
     const headers = ['Lot', 'Wafer', 'File', 'Devices', 'Pass', 'Fail', 'Yield %', ...binList.map(b => `Bin${b}_Count`), ...binList.map(b => `Bin${b}_Pct`)]
-
     const dataRows = parsed.map(({ row, binMap }) => {
       const pass = Math.round(row.devices * row.yieldPct / 100)
       const fail = row.devices - pass
-      const binCounts = binList.map(b => binMap.get(b) || 0)
-      const binPcts = binList.map(b => row.devices > 0 ? (((binMap.get(b) || 0) / row.devices) * 100).toFixed(2) : '0.00')
-      return [row.lot, row.wafer, row.name, row.devices, pass, fail, row.yieldPct.toFixed(2), ...binCounts, ...binPcts]
+      return [row.lot, row.wafer, row.name, row.devices, pass, fail, row.yieldPct.toFixed(2), ...binList.map(b => binMap.get(b) || 0), ...binList.map(b => row.devices > 0 ? (((binMap.get(b) || 0) / row.devices) * 100).toFixed(2) : '0.00')]
     })
-
     const csv = [headers, ...dataRows].map(r => r.join(',')).join('\n')
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
@@ -120,34 +113,18 @@ export function BatchTriage({ results }: BatchTriageProps) {
         const XLSX = await import('xlsx')
         const data = parseCSV(row.csv)
         const wb = XLSX.utils.book_new()
-        const summaryRows = [
-          ['File', row.name],
-          ['Lot', row.lot],
-          ['Wafer', row.wafer],
-          ['Devices', row.devices],
-          ['Yield %', row.yieldPct.toFixed(2)],
-          ['Critical', row.critical],
-          ['Warning', row.warning],
-        ]
+        const summaryRows = [['File', row.name], ['Lot', row.lot], ['Wafer', row.wafer], ['Devices', row.devices], ['Yield %', row.yieldPct.toFixed(2)], ['Critical', row.critical], ['Warning', row.warning]]
         XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summaryRows), 'Summary')
-
         if (row.alerts.length > 0) {
-          const alertHeaders = ['Severity', 'Category', 'Title', 'Detail', 'Test']
           const alertRows = row.alerts.map(a => [a.severity.toUpperCase(), a.category, a.title, a.detail, a.test || ''])
-          XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([alertHeaders, ...alertRows]), 'Alerts')
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Severity', 'Category', 'Title', 'Detail', 'Test'], ...alertRows]), 'Alerts')
         }
-        const buf = XLSX.write(wb, { type: 'array', bookType: 'xlsx' })
-        zip.file(`${row.name.replace(/\.(stdf|std)(\.gz)?$/i, '')}_report.xlsx`, buf)
+        zip.file(`${row.name.replace(/\.(stdf|std)(\.gz)?$/i, '')}_report.xlsx`, XLSX.write(wb, { type: 'array', bookType: 'xlsx' }))
       }
-      // Top-level summary
       const XLSX = await import('xlsx')
       const topWb = XLSX.utils.book_new()
-      const topHeaders = ['File', 'Lot', 'Wafer', 'Devices', 'Yield %', 'Critical', 'Warning']
-      const topRows = sortedRows.map(r => [r.name, r.lot, r.wafer, r.devices, r.yieldPct.toFixed(2), r.critical, r.warning])
-      XLSX.utils.book_append_sheet(topWb, XLSX.utils.aoa_to_sheet([topHeaders, ...topRows]), 'Batch Triage')
-      const topBuf = XLSX.write(topWb, { type: 'array', bookType: 'xlsx' })
-      zip.file('BATCH_SUMMARY.xlsx', topBuf)
-
+      XLSX.utils.book_append_sheet(topWb, XLSX.utils.aoa_to_sheet([['File', 'Lot', 'Wafer', 'Devices', 'Yield %', 'Critical', 'Warning'], ...sortedRows.map(r => [r.name, r.lot, r.wafer, r.devices, r.yieldPct.toFixed(2), r.critical, r.warning])]), 'Batch Triage')
+      zip.file('BATCH_SUMMARY.xlsx', XLSX.write(topWb, { type: 'array', bookType: 'xlsx' }))
       const blob = await zip.generateAsync({ type: 'blob' })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -160,11 +137,79 @@ export function BatchTriage({ results }: BatchTriageProps) {
     }
   }
 
-  const selectedResult = selectedIdx !== null ? [results[selectedIdx]] : null
+  // --- Drilldown view ---
+  if (selectedIdx !== null) {
+    const selectedRow = rows[selectedIdx]
+    const sortedIdx = sortedRows.findIndex(r => r.idx === selectedIdx)
+    const prevRow = sortedIdx > 0 ? sortedRows[sortedIdx - 1] : null
+    const nextRow = sortedIdx < sortedRows.length - 1 ? sortedRows[sortedIdx + 1] : null
 
+    return (
+      <div className="space-y-6">
+        {/* Breadcrumb */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm">
+            <button
+              onClick={() => setSelectedIdx(null)}
+              className="flex items-center gap-1.5 text-neutral-500 hover:text-black transition-colors font-medium"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              Lot overview
+              <span className="text-neutral-300">({rows.length} wafers)</span>
+            </button>
+            <span className="text-neutral-300">/</span>
+            <span className="text-black font-semibold truncate max-w-xs">
+              {selectedRow.wafer !== '—' ? selectedRow.wafer : selectedRow.name.replace(/\.(stdf|std)(\.gz)?$/i, '')}
+            </span>
+          </div>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => prevRow && setSelectedIdx(prevRow.idx)}
+              disabled={!prevRow}
+              className="p-1.5 rounded hover:bg-neutral-100 disabled:opacity-30 transition-colors"
+              title="Previous wafer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="text-xs text-neutral-400 font-mono px-1">{sortedIdx + 1} / {sortedRows.length}</span>
+            <button
+              onClick={() => nextRow && setSelectedIdx(nextRow.idx)}
+              disabled={!nextRow}
+              className="p-1.5 rounded hover:bg-neutral-100 disabled:opacity-30 transition-colors"
+              title="Next wafer"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        <Dashboard key={selectedIdx} results={[results[selectedIdx]]} />
+      </div>
+    )
+  }
+
+  // --- Lot overview ---
   return (
     <div className="space-y-6">
-      {/* Summary bar */}
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-bold text-black">Lot Overview</h2>
+          <p className="text-xs text-black/40">{rows.length} wafers · {summary.totalDevices.toLocaleString()} devices total</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button onClick={exportYieldCsv} className="flex items-center gap-2 px-3 py-1.5 border border-black/15 text-black text-xs font-semibold rounded-lg hover:border-black/30 transition-all">
+            <FileDown className="w-3.5 h-3.5" />
+            Yield CSV
+          </button>
+          <button onClick={exportAll} disabled={exporting} className="flex items-center gap-2 px-3 py-1.5 bg-black text-white text-xs font-semibold rounded-lg hover:scale-105 transition-all disabled:opacity-50">
+            {exporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+            {exporting ? 'Zipping...' : 'Export All'}
+          </button>
+        </div>
+      </div>
+
+      {/* Summary cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="p-4 bg-neutral-50 rounded-lg">
           <p className="text-xs text-neutral-500 mb-1">Wafers</p>
@@ -181,7 +226,7 @@ export function BatchTriage({ results }: BatchTriageProps) {
           </p>
         </div>
         <div className="p-4 bg-neutral-50 rounded-lg">
-          <p className="text-xs text-neutral-500 mb-1">With critical</p>
+          <p className="text-xs text-neutral-500 mb-1">Critical alerts</p>
           <p className={`text-2xl font-bold font-mono ${summary.withCritical > 0 ? 'text-red-500' : 'text-emerald-600'}`}>
             {summary.withCritical} / {summary.total}
           </p>
@@ -220,37 +265,18 @@ export function BatchTriage({ results }: BatchTriageProps) {
         </div>
       )}
 
-      {/* Controls */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 text-xs">
-          <span className="text-neutral-400 uppercase tracking-wider">Sort:</span>
-          {(['severity', 'yield', 'name'] as const).map(key => (
-            <button
-              key={key}
-              onClick={() => setSortBy(key)}
-              className={`px-2 py-1 rounded transition-colors ${sortBy === key ? 'bg-black text-white' : 'text-neutral-500 hover:text-neutral-700'}`}
-            >
-              {key === 'severity' ? 'Severity' : key === 'yield' ? 'Yield' : 'Name'}
-            </button>
-          ))}
-        </div>
-        <div className="flex items-center gap-2">
+      {/* Sort controls */}
+      <div className="flex items-center gap-2 text-xs">
+        <span className="text-neutral-400 uppercase tracking-wider">Sort:</span>
+        {(['severity', 'yield', 'name'] as const).map(key => (
           <button
-            onClick={exportYieldCsv}
-            className="flex items-center gap-2 px-4 py-2 border border-black/15 text-black text-sm font-semibold rounded-lg hover:border-black/30 transition-all"
+            key={key}
+            onClick={() => setSortBy(key)}
+            className={`px-2 py-1 rounded transition-colors ${sortBy === key ? 'bg-black text-white' : 'text-neutral-500 hover:text-neutral-700'}`}
           >
-            <FileDown className="w-4 h-4" />
-            Yield CSV
+            {key === 'severity' ? 'Severity' : key === 'yield' ? 'Yield' : 'Name'}
           </button>
-          <button
-            onClick={exportAll}
-            disabled={exporting}
-            className="flex items-center gap-2 px-4 py-2 bg-black text-white text-sm font-semibold rounded-lg hover:scale-105 transition-all disabled:opacity-50"
-          >
-            {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-            {exporting ? 'Zipping...' : 'Export All'}
-          </button>
-        </div>
+        ))}
       </div>
 
       {/* Triage table */}
@@ -259,8 +285,8 @@ export function BatchTriage({ results }: BatchTriageProps) {
           <thead className="bg-neutral-50 border-b border-neutral-200">
             <tr>
               <th className="text-left px-4 py-2.5 text-xs font-medium text-neutral-500">Status</th>
-              <th className="text-left px-4 py-2.5 text-xs font-medium text-neutral-500">File</th>
-              <th className="text-left px-4 py-2.5 text-xs font-medium text-neutral-500">Lot / Wafer</th>
+              <th className="text-left px-4 py-2.5 text-xs font-medium text-neutral-500">Wafer</th>
+              <th className="text-left px-4 py-2.5 text-xs font-medium text-neutral-500">Lot</th>
               <th className="text-right px-4 py-2.5 text-xs font-medium text-neutral-500">Devices</th>
               <th className="text-right px-4 py-2.5 text-xs font-medium text-neutral-500">Yield</th>
               <th className="text-center px-4 py-2.5 text-xs font-medium text-neutral-500">Alerts</th>
@@ -275,19 +301,16 @@ export function BatchTriage({ results }: BatchTriageProps) {
               return (
                 <tr
                   key={row.idx}
-                  onClick={() => setSelectedIdx(row.idx === selectedIdx ? null : row.idx)}
-                  className={`border-b border-neutral-100 last:border-0 cursor-pointer transition-colors ${
-                    selectedIdx === row.idx ? 'bg-neutral-50' : 'hover:bg-neutral-50'
-                  }`}
+                  onClick={() => setSelectedIdx(row.idx)}
+                  className="border-b border-neutral-100 last:border-0 cursor-pointer hover:bg-neutral-50 transition-colors"
                 >
                   <td className="px-4 py-3">
                     <StatusIcon className={`w-4 h-4 ${statusColor}`} />
                   </td>
-                  <td className="px-4 py-3 font-mono text-xs truncate max-w-[240px]">{row.name}</td>
-                  <td className="px-4 py-3 text-neutral-600 text-xs">
-                    <div>{row.lot}</div>
-                    {row.wafer !== '—' && <div className="text-neutral-400">{row.wafer}</div>}
+                  <td className="px-4 py-3 font-mono text-xs">
+                    {row.wafer !== '—' ? row.wafer : <span className="text-neutral-400 truncate block max-w-[180px]">{row.name}</span>}
                   </td>
+                  <td className="px-4 py-3 text-neutral-500 text-xs font-mono">{row.lot}</td>
                   <td className="px-4 py-3 text-right font-mono text-xs">{row.devices.toLocaleString()}</td>
                   <td className={`px-4 py-3 text-right font-mono font-semibold ${yieldColor}`}>{row.yieldPct.toFixed(1)}%</td>
                   <td className="px-4 py-3 text-center">
@@ -298,7 +321,7 @@ export function BatchTriage({ results }: BatchTriageProps) {
                     </div>
                   </td>
                   <td className="px-2">
-                    <ChevronRight className={`w-4 h-4 text-neutral-300 transition-transform ${selectedIdx === row.idx ? 'rotate-90' : ''}`} />
+                    <ChevronRight className="w-4 h-4 text-neutral-300" />
                   </td>
                 </tr>
               )
@@ -306,13 +329,6 @@ export function BatchTriage({ results }: BatchTriageProps) {
           </tbody>
         </table>
       </div>
-
-      {/* Drill-down dashboard */}
-      {selectedResult && selectedIdx !== null && (
-        <div className="pt-4 border-t border-neutral-200">
-          <Dashboard key={selectedIdx} results={selectedResult} />
-        </div>
-      )}
     </div>
   )
 }

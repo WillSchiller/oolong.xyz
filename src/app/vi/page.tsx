@@ -12,11 +12,18 @@ import type { ParseResult } from '@/lib/stdf'
 
 async function loadDemo(): Promise<{ file: File; result: ParseResult }[]> {
   const { parseStdf } = await import('@/lib/stdf')
-  const res = await fetch('/demo.stdf')
-  const blob = await res.blob()
-  const file = new File([blob], 'demo_lot.stdf', { type: 'application/octet-stream' })
-  const result = await parseStdf(file)
-  return [{ file, result }]
+  const demoFiles = [
+    { url: '/demo/wafer_01.stdf', name: 'Demo_Lot_W01.stdf' },
+    { url: '/demo/wafer_02.stdf', name: 'Demo_Lot_W02.stdf' },
+    { url: '/demo/wafer_03.stdf', name: 'Demo_Lot_W03.stdf' },
+  ]
+  const parsed = await Promise.all(demoFiles.map(async ({ url, name }) => {
+    const blob = await fetch(url).then(r => r.blob())
+    const file = new File([blob], name, { type: 'application/octet-stream' })
+    const result = await parseStdf(file)
+    return { file, result }
+  }))
+  return parsed.filter(p => p.result.success)
 }
 
 const dropLabels = {
@@ -157,7 +164,7 @@ export default function ViPage() {
                   }}
                   className="text-xs text-neutral-400 hover:text-neutral-700 transition-colors underline underline-offset-2"
                 >
-                  {loadingDemo ? 'Đang tải...' : 'Thử với dữ liệu demo'}
+                  {loadingDemo ? 'Đang tải...' : 'Thử demo lot (3 wafer)'}
                 </button>
               </div>
               <RecentSessions onRestore={(res) => {
