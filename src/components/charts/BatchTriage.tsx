@@ -213,7 +213,7 @@ export function BatchTriage({ results }: BatchTriageProps) {
           </div>
           <div className="border border-neutral-200 rounded-xl p-4 bg-white">
             <YieldTrend
-              data={sortedRows.map(r => ({ label: r.wafer !== '—' ? r.wafer : r.name, yieldPct: r.yieldPct }))}
+              data={rows.map(r => ({ label: r.wafer !== '—' ? r.wafer : r.name, yieldPct: r.yieldPct }))}
               targetYield={targetYield}
             />
           </div>
