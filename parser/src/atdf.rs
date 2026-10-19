@@ -229,4 +229,27 @@ WRR:1|8:05:00 1-JAN-2024|2|W07
         assert_eq!(state.job_name, "JOB");
         assert_eq!(state.record_count, 2);
     }
+
+    // Same lot exported to both formats by wafertools/tsmap; its ATDF PRRs omit test time
+    #[test]
+    fn real_atdf_matches_its_stdf_twin() {
+        let a = do_parse(&std::fs::read("../test-data/HY-LOT-04.atdf").unwrap());
+        let s = do_parse(&std::fs::read("../test-data/HY-LOT-04.stdf").unwrap());
+        assert_eq!(a.device_count, 2210);
+        assert_eq!(a.device_count, s.device_count);
+        assert_eq!(a.pass_count, s.pass_count);
+        let drop_time = |csv: &str| csv.lines()
+            .map(|l| l.split(',').enumerate().filter(|(i, _)| *i != 9).map(|(_, c)| c).collect::<Vec<_>>().join(","))
+            .collect::<Vec<_>>();
+        assert_eq!(drop_time(&a.csv), drop_time(&s.csv));
+    }
+
+    #[test]
+    fn spec_sample_with_every_record_type() {
+        let r = do_parse(&std::fs::read("../test-data/galaxysemi-spec-sample.atdf").unwrap());
+        assert_eq!(r.lot_id, "A3002B");
+        assert_eq!(r.device_count, 1);
+        let row = r.csv.lines().nth(4).unwrap();
+        assert_eq!(row, "A3002B,W01,13,-2,7,0,17,F,1,644.000,,");
+    }
 }
