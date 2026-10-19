@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react'
 import { AlertCircle, AlertTriangle, CheckCircle2, Download, Loader2, FileDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { parseCSV } from '@/lib/csvparse'
 import { runSingleFileRules, type Alert } from '@/lib/rules'
-import type { ParseResult } from '@/lib/stdf'
+import { stripTestDataExt, type ParseResult } from '@/lib/stdf'
 import { Dashboard } from './Dashboard'
 import { YieldTrend } from './YieldTrend'
 
@@ -119,7 +119,7 @@ export function BatchTriage({ results }: BatchTriageProps) {
           const alertRows = row.alerts.map(a => [a.severity.toUpperCase(), a.category, a.title, a.detail, a.test || ''])
           XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Severity', 'Category', 'Title', 'Detail', 'Test'], ...alertRows]), 'Alerts')
         }
-        zip.file(`${row.name.replace(/\.(stdf|std)(\.gz)?$/i, '')}_report.xlsx`, XLSX.write(wb, { type: 'array', bookType: 'xlsx' }))
+        zip.file(`${stripTestDataExt(row.name)}_report.xlsx`, XLSX.write(wb, { type: 'array', bookType: 'xlsx' }))
       }
       const XLSX = await import('xlsx')
       const topWb = XLSX.utils.book_new()
@@ -159,7 +159,7 @@ export function BatchTriage({ results }: BatchTriageProps) {
             </button>
             <span className="text-neutral-300">/</span>
             <span className="text-black font-semibold truncate max-w-xs">
-              {selectedRow.wafer !== '—' ? selectedRow.wafer : selectedRow.name.replace(/\.(stdf|std)(\.gz)?$/i, '')}
+              {selectedRow.wafer !== '—' ? selectedRow.wafer : stripTestDataExt(selectedRow.name)}
             </span>
           </div>
           <div className="flex items-center gap-1">

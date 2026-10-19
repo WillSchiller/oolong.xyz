@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Cloud, Loader2 } from 'lucide-react'
+import { isTestDataFile } from '@/lib/stdf'
 
 interface S3PickerProps {
   onFile: (file: File) => void
@@ -48,10 +49,7 @@ export function S3Picker({ onFile, onFiles, multiple = false }: S3PickerProps) {
 
       const stdfKeys = (resp.Contents || [])
         .map(o => o.Key || '')
-        .filter(k => {
-          const lower = k.toLowerCase()
-          return lower.endsWith('.stdf') || lower.endsWith('.std') || lower.endsWith('.stdf.gz')
-        })
+        .filter(isTestDataFile)
 
       if (stdfKeys.length === 0) {
         setError('No STDF files found in this path')

@@ -1,4 +1,4 @@
-import { parseStdf, type ParseResult } from './stdf'
+import { parseStdf, isTestDataFile, type ParseResult } from './stdf'
 
 export interface FolderResult {
   name: string
@@ -23,8 +23,7 @@ async function* walkDirectory(
   for await (const entry of handle.values()) {
     const entryPath = path ? `${path}/${entry.name}` : entry.name
     if (entry.kind === 'file') {
-      const ext = entry.name.toLowerCase()
-      if (ext.endsWith('.stdf') || ext.endsWith('.std') || ext.endsWith('.stdf.gz')) {
+      if (isTestDataFile(entry.name)) {
         const file = await (entry as FileSystemFileHandle).getFile()
         yield { name: entry.name, path: entryPath, file }
       }

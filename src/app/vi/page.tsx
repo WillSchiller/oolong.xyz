@@ -29,7 +29,7 @@ async function loadDemo(): Promise<{ file: File; result: ParseResult }[]> {
 const dropLabels = {
   dropTitle: 'Kéo thả file STDF vào đây',
   dropSubtitle: 'hoặc nhấn để chọn file',
-  formats: 'STDF V4  ·  .stdf  ·  .std  ·  .stdf.gz',
+  formats: 'STDF V4  ·  ATDF  ·  .stdf  ·  .std  ·  .atd  ·  .gz',
   parsing: 'Đang phân tích...',
   recordsFound: 'bản ghi được tìm thấy',
   downloadCsv: 'Tải CSV',

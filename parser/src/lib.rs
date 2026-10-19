@@ -3,6 +3,8 @@ use serde::Serialize;
 use std::collections::BTreeMap;
 use std::io::Read;
 
+mod atdf;
+
 #[derive(Default, Clone)]
 struct DeviceContext {
     site_num: u8,
@@ -32,6 +34,9 @@ struct ParserState {
     record_count: usize,
     warnings: Vec<String>,
     buffer: Vec<u8>,
+    is_atdf: Option<bool>,
+    atdf_sep: u8,
+    wafer_row_start: usize,
 }
 
 #[derive(Serialize, Clone)]
@@ -169,6 +174,10 @@ fn parse_wir(cursor: &mut Cursor, state: &mut ParserState, _rec_end: usize) {
 fn parse_pir(cursor: &mut Cursor, state: &mut ParserState) {
     let _head_num = cursor.u8().unwrap_or(0);
     let site_num = cursor.u8().unwrap_or(0);
+    record_pir(state, site_num);
+}
+
+fn record_pir(state: &mut ParserState, site_num: u8) {
     let mut dev = DeviceContext::default();
     dev.site_num = site_num;
     state.active_devices.insert(site_num, dev);
@@ -192,10 +201,20 @@ fn parse_ptr(cursor: &mut Cursor, state: &mut ParserState, rec_end: usize) {
     let hi_limit = if cursor.pos + 4 <= rec_end { cursor.f32() } else { None };
     let units = if cursor.pos < rec_end { cursor.stdf_string().unwrap_or_default() } else { String::new() };
 
+    let pass = (test_flg & 0x80) == 0;
+    let result_valid = (test_flg & 0x10) == 0;
+    let lo = lo_limit.filter(|_| (opt_flag & 0x10) == 0);
+    let hi = hi_limit.filter(|_| (opt_flag & 0x20) == 0);
+
+    record_ptr(state, test_num, site_num, &test_txt, if result_valid { Some(result) } else { None }, pass, units, lo, hi);
+    cursor.pos = rec_end;
+}
+
+fn record_ptr(state: &mut ParserState, test_num: u32, site_num: u8, test_txt: &str, result: Option<f32>, pass: bool, units: String, lo_limit: Option<f32>, hi_limit: Option<f32>) {
     let name = if test_txt.is_empty() {
         format!("TEST_{}", test_num)
     } else {
-        test_txt.clone()
+        test_txt.to_string()
     };
 
     let full_name = if state.all_test_names.values().any(|n| n == &name) {
@@ -215,31 +234,21 @@ fn parse_ptr(cursor: &mut Cursor, state: &mut ParserState, rec_end: usize) {
     if !units.is_empty() {
         state.test_units.entry(test_num).or_insert(units);
     }
-    // OPT_FLAG bit 0: 0=lo_limit valid, bit 1: 0=hi_limit valid
     if let Some(lo) = lo_limit {
-        if (opt_flag & 0x10) == 0 {
-            state.test_lo_limit.entry(test_num).or_insert(lo);
-        }
+        state.test_lo_limit.entry(test_num).or_insert(lo);
     }
     if let Some(hi) = hi_limit {
-        if (opt_flag & 0x20) == 0 {
-            state.test_hi_limit.entry(test_num).or_insert(hi);
-        }
+        state.test_hi_limit.entry(test_num).or_insert(hi);
     }
-
-    let pass = (test_flg & 0x80) == 0;
-    let result_valid = (test_flg & 0x10) == 0;
 
     if let Some(dev) = state.active_devices.get_mut(&site_num) {
         dev.tests.insert(test_num, TestResult {
             test_num,
             test_name: full_name,
-            result: if result_valid { Some(result) } else { None },
+            result,
             pass: Some(pass),
         });
     }
-
-    cursor.pos = rec_end;
 }
 
 fn parse_ftr(cursor: &mut Cursor, state: &mut ParserState, rec_end: usize) {
@@ -248,10 +257,13 @@ fn parse_ftr(cursor: &mut Cursor, state: &mut ParserState, rec_end: usize) {
     let site_num = cursor.u8().unwrap_or(0);
     let test_flg = cursor.u8().unwrap_or(0);
 
+    record_ftr(state, test_num, site_num, (test_flg & 0x80) == 0);
+    cursor.pos = rec_end;
+}
+
+fn record_ftr(state: &mut ParserState, test_num: u32, site_num: u8, pass: bool) {
     let name = format!("FTR_{}", test_num);
     state.all_test_names.entry(test_num).or_insert(name.clone());
-
-    let pass = (test_flg & 0x80) == 0;
 
     if let Some(dev) = state.active_devices.get_mut(&site_num) {
         dev.tests.insert(test_num, TestResult {
@@ -261,8 +273,6 @@ fn parse_ftr(cursor: &mut Cursor, state: &mut ParserState, rec_end: usize) {
             pass: Some(pass),
         });
     }
-
-    cursor.pos = rec_end;
 }
 
 fn parse_mpr(cursor: &mut Cursor, state: &mut ParserState, rec_end: usize) {
@@ -295,10 +305,15 @@ fn parse_mpr(cursor: &mut Cursor, state: &mut ParserState, rec_end: usize) {
     let pass = (test_flg & 0x80) == 0;
     let result_valid = (test_flg & 0x10) == 0;
 
+    record_mpr(state, test_num, site_num, &test_txt, &results, pass, result_valid);
+    cursor.pos = rec_end;
+}
+
+fn record_mpr(state: &mut ParserState, test_num: u32, site_num: u8, test_txt: &str, results: &[f32], pass: bool, result_valid: bool) {
     if let Some(dev) = state.active_devices.get_mut(&site_num) {
-        if rslt_cnt == 1 {
+        if results.len() == 1 {
             // Single result — treat like PTR
-            let name = if test_txt.is_empty() { format!("MPR_{}", test_num) } else { test_txt.clone() };
+            let name = if test_txt.is_empty() { format!("MPR_{}", test_num) } else { test_txt.to_string() };
             state.all_test_names.entry(test_num).or_insert(name.clone());
             dev.tests.insert(test_num, TestResult {
                 test_num,
@@ -325,8 +340,6 @@ fn parse_mpr(cursor: &mut Cursor, state: &mut ParserState, rec_end: usize) {
             }
         }
     }
-
-    cursor.pos = rec_end;
 }
 
 fn parse_prr(cursor: &mut Cursor, state: &mut ParserState, _rec_end: usize) {
@@ -342,7 +355,10 @@ fn parse_prr(cursor: &mut Cursor, state: &mut ParserState, _rec_end: usize) {
     let part_id = cursor.stdf_string().unwrap_or_default();
 
     let pass = (part_flg & 0x08) == 0;
+    record_prr(state, site_num, part_id, pass, hard_bin, soft_bin, x_coord, y_coord, test_t);
+}
 
+fn record_prr(state: &mut ParserState, site_num: u8, part_id: String, pass: bool, hard_bin: u16, soft_bin: u16, x_coord: i16, y_coord: i16, test_t: f32) {
     let device = state.active_devices.remove(&site_num).unwrap_or_default();
 
     let mut test_results = BTreeMap::new();
@@ -418,6 +434,18 @@ fn process_records(data: &[u8], state: &mut ParserState) -> usize {
     }
 
     bytes_consumed
+}
+
+fn process(data: &[u8], state: &mut ParserState, eof: bool) -> usize {
+    if state.is_atdf.is_none() {
+        if data.len() < 4 && !eof { return 0; }
+        state.is_atdf = Some(atdf::is_atdf(data));
+    }
+    if state.is_atdf == Some(true) {
+        atdf::process_atdf(data, state, eof)
+    } else {
+        process_records(data, state)
+    }
 }
 
 fn generate_csv(state: &ParserState) -> String {
@@ -531,7 +559,7 @@ fn do_parse(data: &[u8]) -> ParseResult {
     };
 
     let mut state = ParserState::default();
-    let consumed = process_records(&data, &mut state);
+    let consumed = process(&data, &mut state, true);
     if consumed < data.len() && data.len() > 4 {
         state.warnings.push("File appears truncated".into());
     }
@@ -606,7 +634,7 @@ impl StdfStreamParser {
         self.state.buffer.extend_from_slice(chunk);
 
         // Process complete records
-        let consumed = process_records(&self.state.buffer.clone(), &mut self.state);
+        let consumed = process(&self.state.buffer.clone(), &mut self.state, false);
 
         // Keep only unconsumed bytes
         if consumed > 0 {
@@ -626,7 +654,7 @@ impl StdfStreamParser {
         if self.is_gzip == Some(true) && !self.gzip_buffer.is_empty() {
             match decompress_gzip(&self.gzip_buffer) {
                 Ok(decompressed) => {
-                    process_records(&decompressed, &mut self.state);
+                    process(&decompressed, &mut self.state, true);
                 }
                 Err(e) => {
                     return serde_json::to_string(&ParseResult {
@@ -643,7 +671,7 @@ impl StdfStreamParser {
         // Process any remaining buffered bytes
         if !self.state.buffer.is_empty() {
             let buf = std::mem::take(&mut self.state.buffer);
-            let consumed = process_records(&buf, &mut self.state);
+            let consumed = process(&buf, &mut self.state, true);
             if consumed < buf.len() {
                 self.state.warnings.push("File appears truncated".into());
             }

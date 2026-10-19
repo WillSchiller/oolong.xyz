@@ -33,7 +33,7 @@ type WasmModule = {
 //   openssl dgst -sha384 -binary public/wasm/stdf_parser_bg.wasm | openssl base64 -A
 const SRI_HASHES = {
   js: 'Gtec/ip+4oqJbKIdh4pfUQtoljUsNTMsy4I7JWIj25/Y+N8ilz8CPpgcy8RNzvt9',
-  wasm: 'M3iEc+UrcltTMy9hsaknm56/axaJgnUJN7RDwIRbCYMpug+H10W0jvKT4rqnJOGo',
+  wasm: 'lc0ActZGKvaE30JsQ3HoxeUIASRwfzWAMsmIb0MkFfpZJbRaKMfTy155fj9T8VkD',
 }
 
 async function verifyIntegrity(url: string, expectedHash: string): Promise<ArrayBuffer> {
@@ -117,4 +117,16 @@ export function downloadCsv(csv: string, filename: string) {
   a.download = filename
   a.click()
   URL.revokeObjectURL(url)
+}
+
+const TEST_FILE_EXT = /\.(stdf?|atdf?)(\.gz)?$/i
+
+export const TEST_FILE_ACCEPT = '.stdf,.std,.atd,.atdf,.gz'
+
+export function isTestDataFile(name: string): boolean {
+  return TEST_FILE_EXT.test(name)
+}
+
+export function stripTestDataExt(name: string): string {
+  return name.replace(TEST_FILE_EXT, '')
 }

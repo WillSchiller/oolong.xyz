@@ -13,7 +13,7 @@ import type { ParseResult } from '@/lib/stdf'
 const dropLabels = {
   dropTitle: 'Drop your STDF file here',
   dropSubtitle: 'or click to browse',
-  formats: 'STDF V4  ·  .stdf  ·  .std  ·  .stdf.gz',
+  formats: 'STDF V4  ·  ATDF  ·  .stdf  ·  .std  ·  .atd  ·  .gz',
   parsing: 'Parsing...',
   recordsFound: 'records found',
   downloadCsv: 'Download CSV',

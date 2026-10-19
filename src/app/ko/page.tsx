@@ -29,7 +29,7 @@ async function loadDemo(): Promise<{ file: File; result: ParseResult }[]> {
 const dropLabels = {
   dropTitle: 'STDF 파일을 여기에 드래그하세요',
   dropSubtitle: '또는 클릭하여 파일 선택',
-  formats: 'STDF V4  ·  .stdf  ·  .std  ·  .stdf.gz',
+  formats: 'STDF V4  ·  ATDF  ·  .stdf  ·  .std  ·  .atd  ·  .gz',
   parsing: '분석 중...',
   recordsFound: '개 레코드 발견',
   downloadCsv: 'CSV 다운로드',

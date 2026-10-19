@@ -29,7 +29,7 @@ async function loadDemo(): Promise<{ file: File; result: ParseResult }[]> {
 const dropLabels = {
   dropTitle: '將 STDF 檔案拖放到此處',
   dropSubtitle: '或點擊選擇檔案',
-  formats: 'STDF V4  ·  .stdf  ·  .std  ·  .stdf.gz',
+  formats: 'STDF V4  ·  ATDF  ·  .stdf  ·  .std  ·  .atd  ·  .gz',
   parsing: '解析中...',
   recordsFound: '筆記錄',
   downloadCsv: '下載 CSV',

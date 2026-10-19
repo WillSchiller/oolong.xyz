@@ -3,7 +3,7 @@
 import { useState, useCallback, useRef } from 'react'
 import Link from 'next/link'
 import { Upload, Loader2, Check } from 'lucide-react'
-import { parseStdf, type ParseResult } from '@/lib/stdf'
+import { parseStdf, isTestDataFile, TEST_FILE_ACCEPT, type ParseResult } from '@/lib/stdf'
 import { Dashboard } from '@/components/charts/Dashboard'
 import { S3Picker } from '@/components/converter/S3Picker'
 
@@ -20,10 +20,7 @@ export default function ComparePage() {
   const inputRef = useRef<HTMLInputElement>(null)
   const folderRef = useRef<HTMLInputElement>(null)
 
-  const filterStdf = (f: File) => {
-    const n = f.name.toLowerCase()
-    return n.endsWith('.stdf') || n.endsWith('.std') || n.endsWith('.stdf.gz')
-  }
+  const filterStdf = (f: File) => isTestDataFile(f.name)
 
   const handleIncoming = useCallback(async (incoming: File[]) => {
     const stdf = incoming.filter(filterStdf)
@@ -110,7 +107,7 @@ export default function ComparePage() {
           onDrop={handleDrop}
           className="border-2 border-dashed border-gray-200 rounded-xl p-8 text-center hover:border-gray-300 transition-colors mb-8"
         >
-          <input ref={inputRef} type="file" accept=".stdf,.std,.gz" multiple className="hidden"
+          <input ref={inputRef} type="file" accept={TEST_FILE_ACCEPT} multiple className="hidden"
             onChange={(e) => handleIncoming(Array.from(e.target.files || []))} />
           <input ref={folderRef} type="file"
             // @ts-expect-error webkitdirectory

@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef } from 'react'
 import { Upload, Check, Loader2, AlertTriangle } from 'lucide-react'
-import { parseStdf, downloadCsv, type ParseResult, type ProgressInfo } from '@/lib/stdf'
+import { parseStdf, downloadCsv, isTestDataFile, stripTestDataExt, TEST_FILE_ACCEPT, type ParseResult, type ProgressInfo } from '@/lib/stdf'
 import { saveSession } from '@/lib/db'
 import { S3Picker } from './S3Picker'
 
@@ -75,7 +75,7 @@ export function DropZone({ labels, onComplete }: DropZoneProps) {
       if (entry.isFile) {
         const file = await new Promise<File>(r => (entry as FileSystemFileEntry).file(r))
         const n = file.name.toLowerCase()
-        if (n.endsWith('.stdf') || n.endsWith('.std') || n.endsWith('.stdf.gz')) collected.push(file)
+        if (isTestDataFile(n)) collected.push(file)
       } else if (entry.isDirectory) {
         const reader = (entry as FileSystemDirectoryEntry).createReader()
         const entries = await new Promise<FileSystemEntry[]>(r => reader.readEntries(r))
@@ -90,7 +90,7 @@ export function DropZone({ labels, onComplete }: DropZoneProps) {
         const f = item.getAsFile()
         if (f) {
           const n = f.name.toLowerCase()
-          if (n.endsWith('.stdf') || n.endsWith('.std') || n.endsWith('.stdf.gz')) collected.push(f)
+          if (isTestDataFile(n)) collected.push(f)
         }
       }
     }
@@ -112,7 +112,7 @@ export function DropZone({ labels, onComplete }: DropZoneProps) {
     }
     setShowFeedback(false)
     results.forEach(({ file, result }) => {
-      const name = file.name.replace(/\.(stdf|std)(\.gz)?$/i, '') + '_converted.csv'
+      const name = stripTestDataExt(file.name) + '_converted.csv'
       downloadCsv(result.csv, name)
     })
     setFeedback('')
@@ -144,7 +144,7 @@ export function DropZone({ labels, onComplete }: DropZoneProps) {
         <input
           ref={inputRef}
           type="file"
-          accept=".stdf,.std,.gz"
+          accept={TEST_FILE_ACCEPT}
           multiple
           className="hidden"
           onChange={(e) => {
@@ -162,7 +162,7 @@ export function DropZone({ labels, onComplete }: DropZoneProps) {
             const allFiles = Array.from(e.target.files || [])
             const stdf = allFiles.filter(f => {
               const n = f.name.toLowerCase()
-              return n.endsWith('.stdf') || n.endsWith('.std') || n.endsWith('.stdf.gz')
+              return isTestDataFile(n)
             })
             if (stdf.length > 0) handleFiles(stdf)
           }}

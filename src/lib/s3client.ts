@@ -1,5 +1,5 @@
 import { S3Client, ListObjectsV2Command, GetObjectCommand } from '@aws-sdk/client-s3'
-import { parseStdf, type ParseResult } from './stdf'
+import { parseStdf, isTestDataFile, type ParseResult } from './stdf'
 import type { FolderResult, FileResult } from './folder'
 
 export interface S3Config {
@@ -35,8 +35,7 @@ export async function parseS3Folder(
 
     for (const obj of resp.Contents || []) {
       const key = obj.Key || ''
-      const lower = key.toLowerCase()
-      if (lower.endsWith('.stdf') || lower.endsWith('.std') || lower.endsWith('.stdf.gz')) {
+      if (isTestDataFile(key)) {
         const name = key.split('/').pop() || key
         stdfFiles.push({ key, name })
       }
