@@ -351,7 +351,7 @@ fn parse_prr(cursor: &mut Cursor, state: &mut ParserState, _rec_end: usize) {
     let soft_bin = cursor.u16().unwrap_or(0);
     let x_coord = cursor.i16().unwrap_or(-1);
     let y_coord = cursor.i16().unwrap_or(-1);
-    let test_t = cursor.u32().map(f32::from_bits).unwrap_or(0.0);
+    let test_t = cursor.u32().map(|ms| ms as f32).unwrap_or(0.0);
     let part_id = cursor.stdf_string().unwrap_or_default();
 
     let pass = (part_flg & 0x08) == 0;
@@ -811,6 +811,16 @@ mod tests {
             .collect();
         assert!(sites.len() > 1, "should have multiple sites, got {:?}", sites);
         println!("rabbi multi-site: {} devices, sites={:?}", r.device_count, sites);
+    }
+
+    #[test]
+    fn test_time_is_integer_ms() {
+        let r = run_file("../test-data/rabbi.stdf");
+        let times: Vec<f32> = r.csv.lines().skip(1)
+            .filter_map(|l| l.split(',').nth(9)?.parse().ok())
+            .collect();
+        assert_eq!(times.len(), 400);
+        assert!(times.iter().all(|&t| (2749.0..=2879.0).contains(&t)), "rabbi PRR TEST_T should be 2749..2879 ms");
     }
 
     #[test]
