@@ -21,7 +21,6 @@ interface DropZoneProps {
     feedbackSubtitle: string
     feedbackPlaceholder: string
     feedbackDownload: string
-    feedbackSkip: string
     signInPrompt: string
     signInPlaceholder: string
     signInButton: string
@@ -196,8 +195,11 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
     setCode('')
   }
 
+  const canSubmit = feedback.trim().length >= 3
+
   const submitFeedback = () => {
-    if (feedback && feedback.toLowerCase() !== 'none') {
+    if (!canSubmit) return
+    if (feedback.toLowerCase() !== 'none') {
       fetch('/api/feedback', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -387,14 +389,12 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
             />
             <button
               onClick={submitFeedback}
-              className="px-5 py-2.5 bg-black text-white font-semibold text-sm rounded-lg transition-all hover:scale-105 shrink-0"
+              disabled={!canSubmit}
+              className="px-5 py-2.5 bg-black text-white font-semibold text-sm rounded-lg transition-all hover:scale-105 shrink-0 disabled:opacity-40 disabled:hover:scale-100"
             >
               {labels.feedbackDownload}
             </button>
           </div>
-          <button onClick={submitFeedback} className="text-xs text-black/30 hover:text-black/50 transition-colors mt-2">
-            {labels.feedbackSkip}
-          </button>
           <div className="mt-4 pt-4 border-t border-black/10">
             {signInStatus === 'sent' ? (
               <>
