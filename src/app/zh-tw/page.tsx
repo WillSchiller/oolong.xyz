@@ -39,6 +39,14 @@ const dropLabels = {
   feedbackPlaceholder: '例如：wafer map、良率圖表、ATDF 支援...',
   feedbackDownload: '下載 CSV',
   feedbackSkip: '略過',
+  signInPrompt: '使用 Email 登入，下次即可略過此問題。',
+  signInPlaceholder: 'Email',
+  signInButton: '寄送登入連結',
+  signInSent: '請查看信箱。在此瀏覽器開啟連結後，再回到這個分頁。',
+  signInError: '無法寄送連結，請再試一次。',
+  signedInAs: '已登入：',
+  signOut: '登出',
+  privacy: '隱私權政策',
 }
 
 const features = [
@@ -145,7 +153,7 @@ export default function ZhTwPage() {
               </div>
             </div>
             <div className="lg:pt-8">
-              <DropZone labels={dropLabels} onComplete={(res) => {
+              <DropZone locale="zh-tw" labels={dropLabels} onComplete={(res) => {
                 setResults(res)
                 setTimeout(() => dashboardRef.current?.scrollIntoView({ behavior: 'smooth' }), 100)
               }} />
@@ -278,6 +286,7 @@ export default function ZhTwPage() {
           </div>
           <div className="text-sm text-white/60">最注重隱私的 STDF 轉換工具</div>
           <div className="flex items-center gap-4">
+            <Link href="/privacy" className="text-sm text-white/60 hover:text-white transition-colors">隱私權政策</Link>
             <Link href="/" className="text-sm text-white/60 hover:text-white transition-colors">English</Link>
             <Link href="/vi" className="text-sm text-white/60 hover:text-white transition-colors">Tiếng Việt</Link>
             <Link href="/ko" className="text-sm text-white/60 hover:text-white transition-colors">한국어</Link>

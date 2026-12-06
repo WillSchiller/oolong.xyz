@@ -23,17 +23,25 @@ const dropLabels = {
   feedbackPlaceholder: 'e.g. wafer maps, yield charts, ATDF support...',
   feedbackDownload: 'Download CSV',
   feedbackSkip: 'Skip',
+  signInPrompt: 'Sign in with your email to skip this question next time.',
+  signInPlaceholder: 'Email',
+  signInButton: 'Send sign-in link',
+  signInSent: 'Check your inbox. Open the link in this browser, then come back to this tab.',
+  signInError: 'Could not send the link. Try again.',
+  signedInAs: 'Signed in as',
+  signOut: 'Sign out',
+  privacy: 'Privacy',
 }
 
 const features = [
   { icon: Code2, title: 'Client-Side WASM', desc: 'All parsing happens in WebAssembly inside your browser. No file data ever touches a server.' },
-  { icon: Shield, title: 'CSP Network Block', desc: 'Content Security Policy blocks all third-party connections. No data leaves to external servers.' },
+  { icon: Shield, title: 'CSP Network Block', desc: 'Content Security Policy blocks all third-party connections. No file data leaves to external servers.' },
   { icon: Lock, title: 'Auditable Code', desc: 'Parser source available for security review. No obfuscation, no minified blobs.' },
   { icon: FileCode, title: 'SRI Verified', desc: 'Subresource integrity hashes ensure the browser rejects any modified scripts.' },
 ]
 
 const stats = [
-  { val: '0 B', label: 'Data uploaded' },
+  { val: '0 B', label: 'File data uploaded' },
   { val: '100%', label: 'Client-side' },
   { val: 'WASM', label: 'Parsing engine' },
   { val: 'CSP', label: 'Network blocked' },
@@ -48,7 +56,7 @@ const useCases = [
 
 const faqs = [
   { q: 'What STDF version?', a: 'V4 — covers 90%+ of modern ATE output including Advantest, Teradyne, and Cohu.' },
-  { q: 'Is my data private?', a: 'Yes. Your files are parsed locally — no data is uploaded. CSP headers block outbound connections. Verify in DevTools.' },
+  { q: 'Is my data private?', a: 'Yes. Your files are parsed locally — no file data is uploaded. CSP headers block outbound connections. Verify in DevTools.' },
   { q: 'STDF to Excel?', a: 'We output CSV which Excel opens natively. Just double-click.' },
   { q: 'Compressed files?', a: '.stdf.gz supported. Auto-detected and decompressed.' },
 ]
@@ -298,6 +306,7 @@ export default function Home() {
           </div>
           <div className="text-sm text-white/60">The Most Private STDF Converter Ever Built</div>
           <div className="flex items-center gap-4">
+            <Link href="/privacy" className="text-sm text-white/60 hover:text-white transition-colors">Privacy</Link>
             <Link href="/vi" className="text-sm text-white/60 hover:text-white transition-colors">Tiếng Việt</Link>
             <Link href="/zh-tw" className="text-sm text-white/60 hover:text-white transition-colors">繁體中文</Link>
             <Link href="/ko" className="text-sm text-white/60 hover:text-white transition-colors">한국어</Link>

@@ -39,6 +39,14 @@ const dropLabels = {
   feedbackPlaceholder: '예: 웨이퍼 맵, 수율 차트, ATDF 지원...',
   feedbackDownload: 'CSV 다운로드',
   feedbackSkip: '건너뛰기',
+  signInPrompt: '이메일로 로그인하면 다음부터 이 질문을 건너뜁니다.',
+  signInPlaceholder: '이메일',
+  signInButton: '로그인 링크 보내기',
+  signInSent: '받은편지함을 확인하세요. 이 브라우저에서 링크를 연 뒤 이 탭으로 돌아오세요.',
+  signInError: '링크를 보내지 못했습니다. 다시 시도해 주세요.',
+  signedInAs: '로그인:',
+  signOut: '로그아웃',
+  privacy: '개인정보 처리방침',
 }
 
 const features = [
@@ -64,7 +72,7 @@ const useCases = [
 
 const faqs = [
   { q: '어떤 STDF 버전을 지원하나요?', a: 'V4 — Advantest V93000, Teradyne UltraFlex, Cohu를 포함한 최신 ATE 출력의 90% 이상을 커버합니다.' },
-  { q: '데이터가 안전한가요?', a: '네. 네트워크 요청이 없으며 CSP가 강제 적용됩니다. DevTools에서 직접 확인하세요.' },
+  { q: '데이터가 안전한가요?', a: '네. 파일 처리 중에는 네트워크 요청이 없으며 CSP가 강제 적용됩니다. DevTools에서 직접 확인하세요.' },
   { q: 'STDF를 Excel로 변환하려면?', a: 'CSV를 내보내면 Excel에서 바로 열 수 있습니다. 더블클릭하면 됩니다.' },
   { q: '압축 파일도 지원하나요?', a: '.stdf.gz를 지원합니다. 자동으로 감지하여 압축 해제합니다.' },
 ]
@@ -147,6 +155,7 @@ export default function KoPage() {
             </div>
             <div className="lg:pt-8">
               <DropZone
+                locale="ko"
                 labels={dropLabels}
                 onComplete={(res) => {
                   setResults(res)
@@ -282,6 +291,7 @@ export default function KoPage() {
           </div>
           <div className="text-sm text-white/60">가장 안전한 STDF 변환 도구</div>
           <div className="flex items-center gap-4">
+            <Link href="/privacy" className="text-sm text-white/60 hover:text-white transition-colors">개인정보 처리방침</Link>
             <Link href="/" className="text-sm text-white/60 hover:text-white transition-colors">English</Link>
             <Link href="/vi" className="text-sm text-white/60 hover:text-white transition-colors">Tiếng Việt</Link>
             <Link href="/zh-tw" className="text-sm text-white/60 hover:text-white transition-colors">繁體中文</Link>

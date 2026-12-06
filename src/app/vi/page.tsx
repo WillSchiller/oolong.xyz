@@ -39,6 +39,14 @@ const dropLabels = {
   feedbackPlaceholder: 'VD: wafer map, biểu đồ yield, hỗ trợ ATDF...',
   feedbackDownload: 'Tải CSV',
   feedbackSkip: 'Bỏ qua',
+  signInPrompt: 'Đăng nhập bằng email để bỏ qua câu hỏi này từ lần sau.',
+  signInPlaceholder: 'Email',
+  signInButton: 'Gửi liên kết đăng nhập',
+  signInSent: 'Hãy kiểm tra hộp thư. Mở liên kết trong trình duyệt này, rồi quay lại tab này.',
+  signInError: 'Không gửi được liên kết. Vui lòng thử lại.',
+  signedInAs: 'Đã đăng nhập:',
+  signOut: 'Đăng xuất',
+  privacy: 'Quyền riêng tư',
 }
 
 const features = [
@@ -64,7 +72,7 @@ const useCases = [
 
 const faqs = [
   { q: 'Phiên bản STDF nào?', a: 'V4 — bao phủ hơn 90% ATE hiện đại gồm Advantest, Teradyne, và Cohu.' },
-  { q: 'Dữ liệu có bảo mật không?', a: 'Có. Không có request mạng. CSP thực thi. Kiểm tra DevTools để xác minh.' },
+  { q: 'Dữ liệu có bảo mật không?', a: 'Có. Việc xử lý file không tạo request mạng. CSP thực thi. Kiểm tra DevTools để xác minh.' },
   { q: 'Chuyển sang Excel?', a: 'Xuất CSV, Excel mở trực tiếp. Nhấp đúp là xong.' },
   { q: 'File nén?', a: '.stdf.gz được hỗ trợ. Tự động phát hiện và giải nén.' },
 ]
@@ -145,7 +153,7 @@ export default function ViPage() {
               </div>
             </div>
             <div className="lg:pt-8">
-              <DropZone labels={dropLabels} onComplete={(res) => {
+              <DropZone locale="vi" labels={dropLabels} onComplete={(res) => {
                 setResults(res)
                 setTimeout(() => dashboardRef.current?.scrollIntoView({ behavior: 'smooth' }), 100)
               }} />
@@ -278,6 +286,7 @@ export default function ViPage() {
           </div>
           <div className="text-sm text-white/60">Công cụ chuyển đổi STDF bảo mật nhất</div>
           <div className="flex items-center gap-4">
+            <Link href="/privacy" className="text-sm text-white/60 hover:text-white transition-colors">Quyền riêng tư</Link>
             <Link href="/" className="text-sm text-white/60 hover:text-white transition-colors">English</Link>
             <Link href="/zh-tw" className="text-sm text-white/60 hover:text-white transition-colors">繁體中文</Link>
             <Link href="/ko" className="text-sm text-white/60 hover:text-white transition-colors">한국어</Link>

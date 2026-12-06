@@ -1,12 +1,13 @@
 'use client'
 
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import { Upload, Check, Loader2, AlertTriangle } from 'lucide-react'
 import { parseStdf, downloadCsv, isTestDataFile, stripTestDataExt, TEST_FILE_ACCEPT, type ParseResult, type ProgressInfo } from '@/lib/stdf'
 import { saveSession } from '@/lib/db'
 import { S3Picker } from './S3Picker'
 
 interface DropZoneProps {
+  locale?: string
   onComplete?: (results: { file: File, result: ParseResult }[]) => void
   labels: {
     dropTitle: string
@@ -21,10 +22,18 @@ interface DropZoneProps {
     feedbackPlaceholder: string
     feedbackDownload: string
     feedbackSkip: string
+    signInPrompt: string
+    signInPlaceholder: string
+    signInButton: string
+    signInSent: string
+    signInError: string
+    signedInAs: string
+    signOut: string
+    privacy: string
   }
 }
 
-export function DropZone({ labels, onComplete }: DropZoneProps) {
+export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
   const [isDragging, setIsDragging] = useState(false)
   const [files, setFiles] = useState<File[]>([])
   const [status, setStatus] = useState<'idle' | 'parsing' | 'done' | 'error'>('idle')
@@ -34,8 +43,24 @@ export function DropZone({ labels, onComplete }: DropZoneProps) {
   const [currentFileIdx, setCurrentFileIdx] = useState(0)
   const [showFeedback, setShowFeedback] = useState(false)
   const [feedback, setFeedback] = useState('')
+  const [account, setAccount] = useState<string | null>(null)
+  const [signInEmail, setSignInEmail] = useState('')
+  const [signInStatus, setSignInStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
   const inputRef = useRef<HTMLInputElement>(null)
   const folderRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const check = () => {
+      fetch('/api/auth/me')
+        .then(r => r.json())
+        .then(d => setAccount(d.email || null))
+        .catch(() => {})
+    }
+    check()
+    // the sign-in link opens in another tab, so re-check when this one regains focus
+    window.addEventListener('focus', check)
+    return () => window.removeEventListener('focus', check)
+  }, [])
 
   const handleFiles = useCallback(async (incomingFiles: File[]) => {
     setFiles(incomingFiles)
@@ -97,9 +122,38 @@ export function DropZone({ labels, onComplete }: DropZoneProps) {
     if (collected.length > 0) handleFiles(collected)
   }, [handleFiles])
 
+  const download = () => {
+    results.forEach(({ file, result }) => {
+      const name = stripTestDataExt(file.name) + '_converted.csv'
+      downloadCsv(result.csv, name)
+    })
+  }
+
   const handleDownload = () => {
     if (results.length === 0) return
-    setShowFeedback(true)
+    if (account) download()
+    else setShowFeedback(true)
+  }
+
+  const requestSignIn = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!signInEmail) return
+    setSignInStatus('sending')
+    try {
+      const res = await fetch('/api/auth/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: signInEmail, locale }),
+      })
+      setSignInStatus(res.ok ? 'sent' : 'error')
+    } catch {
+      setSignInStatus('error')
+    }
+  }
+
+  const signOut = () => {
+    fetch('/api/auth/me', { method: 'DELETE' }).catch(() => {})
+    setAccount(null)
   }
 
   const submitFeedback = () => {
@@ -111,10 +165,7 @@ export function DropZone({ labels, onComplete }: DropZoneProps) {
       }).catch(() => {})
     }
     setShowFeedback(false)
-    results.forEach(({ file, result }) => {
-      const name = stripTestDataExt(file.name) + '_converted.csv'
-      downloadCsv(result.csv, name)
-    })
+    download()
     setFeedback('')
   }
 
@@ -265,7 +316,14 @@ export function DropZone({ labels, onComplete }: DropZoneProps) {
         </div>
       )}
 
-      {showFeedback && (
+      {status === 'done' && account && (
+        <p className="text-xs text-black/30 mt-2">
+          {labels.signedInAs} {account} ·{' '}
+          <button onClick={signOut} className="hover:text-black/50 transition-colors underline">{labels.signOut}</button>
+        </p>
+      )}
+
+      {showFeedback && !account && (
         <div className="mt-4 p-5 bg-black/5 rounded-xl">
           <p className="text-sm font-medium text-black mb-1">{labels.feedbackTitle}</p>
           <p className="text-xs text-black/40 mb-3">{labels.feedbackSubtitle}</p>
@@ -289,6 +347,36 @@ export function DropZone({ labels, onComplete }: DropZoneProps) {
           <button onClick={submitFeedback} className="text-xs text-black/30 hover:text-black/50 transition-colors mt-2">
             {labels.feedbackSkip}
           </button>
+          <div className="mt-4 pt-4 border-t border-black/10">
+            {signInStatus === 'sent' ? (
+              <p className="text-xs text-black/60">{labels.signInSent}</p>
+            ) : (
+              <>
+                <p className="text-xs text-black/40 mb-2">
+                  {labels.signInPrompt}{' '}
+                  <a href="/privacy" target="_blank" className="underline hover:text-black/60 transition-colors">{labels.privacy}</a>
+                </p>
+                <form onSubmit={requestSignIn} className="flex gap-3">
+                  <input
+                    type="email"
+                    required
+                    value={signInEmail}
+                    onChange={(e) => setSignInEmail(e.target.value)}
+                    placeholder={labels.signInPlaceholder}
+                    className="flex-1 px-4 py-2 text-sm bg-white border border-black/10 text-black placeholder:text-black/30 rounded-lg focus:outline-none focus:border-black/30"
+                  />
+                  <button
+                    type="submit"
+                    disabled={signInStatus === 'sending'}
+                    className="px-4 py-2 text-sm font-medium text-black/70 border border-black/15 rounded-lg hover:border-black/30 transition-colors shrink-0 disabled:opacity-50"
+                  >
+                    {signInStatus === 'sending' ? '...' : labels.signInButton}
+                  </button>
+                </form>
+                {signInStatus === 'error' && <p className="text-xs text-red-400 mt-2">{labels.signInError}</p>}
+              </>
+            )}
+          </div>
         </div>
       )}
 
