@@ -31,6 +31,7 @@ const dropLabels = {
   signedInAs: 'Signed in as',
   signOut: 'Sign out',
   privacy: 'Privacy',
+  contactConsent: 'You can email me about this tool.',
   codePlaceholder: '6-digit code',
   codeButton: 'Confirm',
   codeError: 'That code is wrong or expired.',

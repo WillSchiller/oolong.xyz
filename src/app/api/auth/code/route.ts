@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { checkChallenge, issueToken, CHALLENGE_COOKIE, SESSION_COOKIE, SESSION_TTL } from '@/lib/auth'
+import { notifyContact } from '@/lib/notify'
 
 const hits = new Map<string, number>()
 const LIMIT = 10
@@ -21,11 +22,13 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { code } = await req.json()
-    const email = checkChallenge(req.cookies.get(CHALLENGE_COOKIE)?.value, String(code || '').trim())
-    if (!email) {
+    const { code, locale } = await req.json()
+    const result = checkChallenge(req.cookies.get(CHALLENGE_COOKIE)?.value, String(code || '').trim())
+    if (!result) {
       return NextResponse.json({ error: 'Invalid code' }, { status: 400 })
     }
+    const { email } = result
+    if (result.contact) await notifyContact(email, String(locale || 'en').slice(0, 10))
 
     const res = NextResponse.json({ email })
     res.cookies.set(SESSION_COOKIE, issueToken('session', email, SESSION_TTL), {

@@ -26,13 +26,17 @@ function sign(body: string): string {
   return createHmac('sha256', secret()).update(body).digest('base64url')
 }
 
-export function issueToken(kind: Kind, email: string, ttlSeconds: number): string {
-  const payload = { k: kind, e: email, x: Math.floor(Date.now() / 1000) + ttlSeconds }
+export function issueToken(kind: Kind, email: string, ttlSeconds: number, contact = false): string {
+  const payload = { k: kind, e: email, x: Math.floor(Date.now() / 1000) + ttlSeconds, c: contact ? 1 : 0 }
   const body = Buffer.from(JSON.stringify(payload)).toString('base64url')
   return `${body}.${sign(body)}`
 }
 
 export function readToken(kind: Kind, token: string | undefined | null): string | null {
+  return readPayload(kind, token)?.email ?? null
+}
+
+export function readPayload(kind: Kind, token: string | undefined | null): { email: string; contact: boolean } | null {
   if (!token) return null
   const [body, mac] = token.split('.')
   if (!body || !mac) return null
@@ -43,7 +47,7 @@ export function readToken(kind: Kind, token: string | undefined | null): string 
     const payload = JSON.parse(Buffer.from(body, 'base64url').toString())
     if (payload.k !== kind || typeof payload.e !== 'string') return null
     if (payload.x < Math.floor(Date.now() / 1000)) return null
-    return payload.e
+    return { email: payload.e, contact: payload.c === 1 }
   } catch {
     return null
   }
@@ -55,16 +59,16 @@ function same(a: string, b: string): boolean {
   return x.length === y.length && timingSafeEqual(x, y)
 }
 
-export function issueChallenge(email: string): { code: string; token: string } {
+export function issueChallenge(email: string, contact = false): { code: string; token: string } {
   const code = String(randomInt(0, 1000000)).padStart(6, '0')
-  const token = issueToken('challenge', `${email}\n${sign(`code:${code}:${email}`)}`, LINK_TTL)
+  const token = issueToken('challenge', `${email}\n${sign(`code:${code}:${email}`)}`, LINK_TTL, contact)
   return { code, token }
 }
 
-export function checkChallenge(token: string | undefined | null, code: string): string | null {
-  const value = readToken('challenge', token)
-  if (!value || !/^\d{6}$/.test(code)) return null
-  const [email, mac] = value.split('\n')
+export function checkChallenge(token: string | undefined | null, code: string): { email: string; contact: boolean } | null {
+  const payload = readPayload('challenge', token)
+  if (!payload || !/^\d{6}$/.test(code)) return null
+  const [email, mac] = payload.email.split('\n')
   if (!email || !mac) return null
-  return same(mac, sign(`code:${code}:${email}`)) ? email : null
+  return same(mac, sign(`code:${code}:${email}`)) ? { email, contact: payload.contact } : null
 }

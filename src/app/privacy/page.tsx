@@ -20,9 +20,10 @@ const sections: { title: string; items: string[] }[] = [
     title: 'Sign-in',
     items: [
       'If you sign in, we use your email address to send you one sign-in link.',
-      'We do not keep your email address in a database. Our email provider keeps a delivery log of the message.',
+      'Unless you tick the box described below, we do not keep your email address. Our email provider keeps a delivery log of the message.',
       'After you sign in, one cookie (oolong_session) holds your email address in signed form for up to one year. It keeps you signed in on that browser. Sign out deletes it.',
-      'We do not use your sign-in email for marketing.',
+      'If you tick "You can email me about this tool", we receive your email address and page language, and we may write to you about the tool. Tell us to stop at any time.',
+      'If you do not tick it, we do not use your sign-in email to contact you.',
     ],
   },
   {
@@ -58,6 +59,7 @@ const sections: { title: string; items: string[] }[] = [
     title: 'Why we are allowed to',
     items: [
       'Sign-in: to provide the feature you asked for.',
+      'Contact about the tool: your consent, which you can withdraw.',
       'Feedback and abuse limits: our legitimate interest in improving and protecting the tool.',
       'Waitlist: your consent, which you can withdraw.',
     ],

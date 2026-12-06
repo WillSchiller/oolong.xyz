@@ -56,15 +56,16 @@ export async function POST(req: Request) {
     const body = await req.json()
     const email = String(body.email || '').trim().toLowerCase()
     const locale = body.locale in LOCALE_PATHS ? String(body.locale) : 'en'
+    const contact = body.contact === true
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
       return NextResponse.json({ error: 'Invalid email' }, { status: 400 })
     }
 
     const origin = process.env.SITE_URL || new URL(req.url).origin
-    const token = issueToken('link', email, LINK_TTL)
+    const token = issueToken('link', email, LINK_TTL, contact)
     const link = `${origin}/api/auth/verify?token=${encodeURIComponent(token)}&locale=${locale}`
     const t = copy[locale]
-    const challenge = issueChallenge(email)
+    const challenge = issueChallenge(email, contact)
 
     const resend = new Resend(process.env.RESEND_API_KEY)
     const { error } = await resend.emails.send({

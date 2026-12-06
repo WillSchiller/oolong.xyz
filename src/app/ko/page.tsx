@@ -47,6 +47,7 @@ const dropLabels = {
   signedInAs: '로그인:',
   signOut: '로그아웃',
   privacy: '개인정보 처리방침',
+  contactConsent: 'Oolong이 이 도구에 관해 저에게 이메일을 보내도 됩니다.',
   codePlaceholder: '6자리 코드',
   codeButton: '확인',
   codeError: '코드가 올바르지 않거나 만료되었습니다.',

@@ -47,6 +47,7 @@ const dropLabels = {
   signedInAs: 'Đã đăng nhập:',
   signOut: 'Đăng xuất',
   privacy: 'Quyền riêng tư',
+  contactConsent: 'Oolong có thể gửi email cho tôi về công cụ này.',
   codePlaceholder: 'Mã 6 số',
   codeButton: 'Xác nhận',
   codeError: 'Mã không đúng hoặc đã hết hạn.',

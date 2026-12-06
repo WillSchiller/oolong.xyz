@@ -30,6 +30,7 @@ interface DropZoneProps {
     signedInAs: string
     signOut: string
     privacy: string
+    contactConsent: string
     codePlaceholder: string
     codeButton: string
     codeError: string
@@ -51,6 +52,7 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
   const [account, setAccount] = useState<string | null>(null)
   const [signInEmail, setSignInEmail] = useState('')
   const [signInStatus, setSignInStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
+  const [contactOk, setContactOk] = useState(false)
   const [code, setCode] = useState('')
   const [codeStatus, setCodeStatus] = useState<'idle' | 'checking' | 'error'>('idle')
   const [notice, setNotice] = useState<'ok' | 'expired' | null>(null)
@@ -157,7 +159,7 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
       const res = await fetch('/api/auth/request', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: signInEmail, locale }),
+        body: JSON.stringify({ email: signInEmail, locale, contact: contactOk }),
       })
       setSignInStatus(res.ok ? 'sent' : 'error')
     } catch {
@@ -172,7 +174,7 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
       const res = await fetch('/api/auth/code', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code }),
+        body: JSON.stringify({ code, locale }),
       })
       if (!res.ok) return setCodeStatus('error')
       const d = await res.json()
@@ -443,6 +445,10 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
                     {signInStatus === 'sending' ? '...' : labels.signInButton}
                   </button>
                 </form>
+                <label className="flex items-center gap-2 text-xs text-black/50 mt-2 cursor-pointer">
+                  <input type="checkbox" checked={contactOk} onChange={(e) => setContactOk(e.target.checked)} />
+                  {labels.contactConsent}
+                </label>
                 {signInStatus === 'error' && <p className="text-xs text-red-400 mt-2">{labels.signInError}</p>}
               </>
             )}

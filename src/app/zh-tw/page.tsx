@@ -47,6 +47,7 @@ const dropLabels = {
   signedInAs: '已登入：',
   signOut: '登出',
   privacy: '隱私權政策',
+  contactConsent: '同意 Oolong 就此工具以 Email 與我聯絡。',
   codePlaceholder: '6 位數驗證碼',
   codeButton: '確認',
   codeError: '驗證碼錯誤或已過期。',
