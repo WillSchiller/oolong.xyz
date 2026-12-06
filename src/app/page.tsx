@@ -26,11 +26,16 @@ const dropLabels = {
   signInPrompt: 'Sign in with your email to skip this question next time.',
   signInPlaceholder: 'Email',
   signInButton: 'Send sign-in link',
-  signInSent: 'Check your inbox. Open the link in this browser, then come back to this tab.',
+  signInSent: 'Check your inbox. Enter the 6-digit code from the email here, or open the link in this browser.',
   signInError: 'Could not send the link. Try again.',
   signedInAs: 'Signed in as',
   signOut: 'Sign out',
   privacy: 'Privacy',
+  codePlaceholder: '6-digit code',
+  codeButton: 'Confirm',
+  codeError: 'That code is wrong or expired.',
+  signedInNotice: 'You are signed in. Downloads now skip the feedback question.',
+  signInExpired: 'That sign-in link has expired. Ask for a new one when you next download.',
 }
 
 const features = [
@@ -41,7 +46,7 @@ const features = [
 ]
 
 const stats = [
-  { val: '0 B', label: 'File data uploaded' },
+  { val: '0 B', label: 'Files uploaded' },
   { val: '100%', label: 'Client-side' },
   { val: 'WASM', label: 'Parsing engine' },
   { val: 'CSP', label: 'Network blocked' },

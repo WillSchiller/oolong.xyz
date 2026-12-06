@@ -42,11 +42,16 @@ const dropLabels = {
   signInPrompt: 'Đăng nhập bằng email để bỏ qua câu hỏi này từ lần sau.',
   signInPlaceholder: 'Email',
   signInButton: 'Gửi liên kết đăng nhập',
-  signInSent: 'Hãy kiểm tra hộp thư. Mở liên kết trong trình duyệt này, rồi quay lại tab này.',
+  signInSent: 'Hãy kiểm tra hộp thư. Nhập mã 6 số trong email vào đây, hoặc mở liên kết trong trình duyệt này.',
   signInError: 'Không gửi được liên kết. Vui lòng thử lại.',
   signedInAs: 'Đã đăng nhập:',
   signOut: 'Đăng xuất',
   privacy: 'Quyền riêng tư',
+  codePlaceholder: 'Mã 6 số',
+  codeButton: 'Xác nhận',
+  codeError: 'Mã không đúng hoặc đã hết hạn.',
+  signedInNotice: 'Bạn đã đăng nhập. Từ giờ tải xuống sẽ bỏ qua câu hỏi góp ý.',
+  signInExpired: 'Liên kết đăng nhập đã hết hạn. Hãy yêu cầu liên kết mới ở lần tải xuống tiếp theo.',
 }
 
 const features = [

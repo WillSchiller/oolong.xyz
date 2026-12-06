@@ -42,11 +42,16 @@ const dropLabels = {
   signInPrompt: '使用 Email 登入，下次即可略過此問題。',
   signInPlaceholder: 'Email',
   signInButton: '寄送登入連結',
-  signInSent: '請查看信箱。在此瀏覽器開啟連結後，再回到這個分頁。',
+  signInSent: '請查看信箱。在此輸入信中的 6 位數驗證碼，或在此瀏覽器開啟連結。',
   signInError: '無法寄送連結，請再試一次。',
   signedInAs: '已登入：',
   signOut: '登出',
   privacy: '隱私權政策',
+  codePlaceholder: '6 位數驗證碼',
+  codeButton: '確認',
+  codeError: '驗證碼錯誤或已過期。',
+  signedInNotice: '您已登入，之後下載將略過意見問題。',
+  signInExpired: '登入連結已過期，請在下次下載時重新索取。',
 }
 
 const features = [

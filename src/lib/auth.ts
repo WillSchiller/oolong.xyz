@@ -1,6 +1,7 @@
-import { createHmac, timingSafeEqual } from 'crypto'
+import { createHmac, randomInt, timingSafeEqual } from 'crypto'
 
 export const SESSION_COOKIE = 'oolong_session'
+export const CHALLENGE_COOKIE = 'oolong_challenge'
 export const LINK_TTL = 15 * 60
 export const SESSION_TTL = 365 * 24 * 3600
 
@@ -11,7 +12,7 @@ export const LOCALE_PATHS: Record<string, string> = {
   ko: '/ko',
 }
 
-type Kind = 'link' | 'session'
+type Kind = 'link' | 'session' | 'challenge'
 
 // Falls back to a key derived from the Resend key so the login works without a new env var.
 function secret(): string {
@@ -46,4 +47,24 @@ export function readToken(kind: Kind, token: string | undefined | null): string 
   } catch {
     return null
   }
+}
+
+function same(a: string, b: string): boolean {
+  const x = Buffer.from(a)
+  const y = Buffer.from(b)
+  return x.length === y.length && timingSafeEqual(x, y)
+}
+
+export function issueChallenge(email: string): { code: string; token: string } {
+  const code = String(randomInt(0, 1000000)).padStart(6, '0')
+  const token = issueToken('challenge', `${email}\n${sign(`code:${code}:${email}`)}`, LINK_TTL)
+  return { code, token }
+}
+
+export function checkChallenge(token: string | undefined | null, code: string): string | null {
+  const value = readToken('challenge', token)
+  if (!value || !/^\d{6}$/.test(code)) return null
+  const [email, mac] = value.split('\n')
+  if (!email || !mac) return null
+  return same(mac, sign(`code:${code}:${email}`)) ? email : null
 }

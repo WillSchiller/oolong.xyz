@@ -42,11 +42,16 @@ const dropLabels = {
   signInPrompt: '이메일로 로그인하면 다음부터 이 질문을 건너뜁니다.',
   signInPlaceholder: '이메일',
   signInButton: '로그인 링크 보내기',
-  signInSent: '받은편지함을 확인하세요. 이 브라우저에서 링크를 연 뒤 이 탭으로 돌아오세요.',
+  signInSent: '받은편지함을 확인하세요. 메일에 있는 6자리 코드를 여기에 입력하거나, 이 브라우저에서 링크를 여세요.',
   signInError: '링크를 보내지 못했습니다. 다시 시도해 주세요.',
   signedInAs: '로그인:',
   signOut: '로그아웃',
   privacy: '개인정보 처리방침',
+  codePlaceholder: '6자리 코드',
+  codeButton: '확인',
+  codeError: '코드가 올바르지 않거나 만료되었습니다.',
+  signedInNotice: '로그인되었습니다. 이제 다운로드 시 의견 질문을 건너뜁니다.',
+  signInExpired: '로그인 링크가 만료되었습니다. 다음 다운로드 때 새 링크를 요청하세요.',
 }
 
 const features = [

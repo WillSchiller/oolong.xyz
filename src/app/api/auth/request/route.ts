@@ -1,6 +1,6 @@
 import { Resend } from 'resend'
 import { NextResponse } from 'next/server'
-import { issueToken, LINK_TTL, LOCALE_PATHS } from '@/lib/auth'
+import { issueChallenge, issueToken, CHALLENGE_COOKIE, LINK_TTL, LOCALE_PATHS } from '@/lib/auth'
 
 const hits = new Map<string, number>()
 const LIMIT = 5
@@ -15,29 +15,33 @@ function checkRate(ip: string): boolean {
   return true
 }
 
-const copy: Record<string, { subject: string; body: string; button: string; note: string }> = {
+const copy: Record<string, { subject: string; body: string; button: string; code: string; note: string }> = {
   en: {
     subject: 'Your Oolong sign-in link',
     body: 'Click the button to sign in to the Oolong STDF converter on this browser.',
     button: 'Sign in',
+    code: 'Or enter this code on the page:',
     note: 'The link works for 15 minutes. If you did not ask for it, ignore this email.',
   },
   vi: {
     subject: 'Liên kết đăng nhập Oolong của bạn',
     body: 'Nhấn nút bên dưới để đăng nhập công cụ chuyển đổi STDF của Oolong trên trình duyệt này.',
     button: 'Đăng nhập',
+    code: 'Hoặc nhập mã này trên trang:',
     note: 'Liên kết có hiệu lực trong 15 phút. Nếu bạn không yêu cầu, hãy bỏ qua email này.',
   },
   'zh-tw': {
     subject: '您的 Oolong 登入連結',
     body: '點擊按鈕，即可在此瀏覽器登入 Oolong STDF 轉換工具。',
     button: '登入',
+    code: '或在頁面上輸入此驗證碼：',
     note: '連結 15 分鐘內有效。若這不是您本人的操作，請忽略此信。',
   },
   ko: {
     subject: 'Oolong 로그인 링크',
     body: '버튼을 클릭하면 이 브라우저에서 Oolong STDF 변환 도구에 로그인됩니다.',
     button: '로그인',
+    code: '또는 페이지에 이 코드를 입력하세요:',
     note: '링크는 15분 동안 유효합니다. 요청하지 않으셨다면 이 메일을 무시하세요.',
   },
 }
@@ -60,6 +64,7 @@ export async function POST(req: Request) {
     const token = issueToken('link', email, LINK_TTL)
     const link = `${origin}/api/auth/verify?token=${encodeURIComponent(token)}&locale=${locale}`
     const t = copy[locale]
+    const challenge = issueChallenge(email)
 
     const resend = new Resend(process.env.RESEND_API_KEY)
     const { error } = await resend.emails.send({
@@ -69,6 +74,7 @@ export async function POST(req: Request) {
       html: `
         <p>${t.body}</p>
         <p><a href="${link}" style="display:inline-block;padding:10px 20px;background:#000;color:#fff;text-decoration:none;border-radius:8px">${t.button}</a></p>
+        <p>${t.code} <strong style="font-size:18px;letter-spacing:2px">${challenge.code}</strong></p>
         <p style="color:#666;font-size:13px">${t.note}</p>
       `,
     })
@@ -77,7 +83,15 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Failed' }, { status: 500 })
     }
 
-    return NextResponse.json({ ok: true })
+    const res = NextResponse.json({ ok: true })
+    res.cookies.set(CHALLENGE_COOKIE, challenge.token, {
+      httpOnly: true,
+      secure: origin.startsWith('https://'),
+      sameSite: 'lax',
+      path: '/',
+      maxAge: LINK_TTL,
+    })
+    return res
   } catch (err) {
     console.error('auth request error:', err)
     return NextResponse.json({ error: 'Failed' }, { status: 500 })

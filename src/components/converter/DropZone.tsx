@@ -30,6 +30,11 @@ interface DropZoneProps {
     signedInAs: string
     signOut: string
     privacy: string
+    codePlaceholder: string
+    codeButton: string
+    codeError: string
+    signedInNotice: string
+    signInExpired: string
   }
 }
 
@@ -46,6 +51,9 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
   const [account, setAccount] = useState<string | null>(null)
   const [signInEmail, setSignInEmail] = useState('')
   const [signInStatus, setSignInStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
+  const [code, setCode] = useState('')
+  const [codeStatus, setCodeStatus] = useState<'idle' | 'checking' | 'error'>('idle')
+  const [notice, setNotice] = useState<'ok' | 'expired' | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const folderRef = useRef<HTMLInputElement>(null)
 
@@ -57,6 +65,12 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
         .catch(() => {})
     }
     check()
+    const params = new URLSearchParams(window.location.search)
+    const signin = params.get('signin')
+    if (signin === 'ok' || signin === 'expired') {
+      setNotice(signin)
+      window.history.replaceState(null, '', window.location.pathname)
+    }
     // the sign-in link opens in another tab, so re-check when this one regains focus
     window.addEventListener('focus', check)
     return () => window.removeEventListener('focus', check)
@@ -151,9 +165,33 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
     }
   }
 
+  const confirmCode = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setCodeStatus('checking')
+    try {
+      const res = await fetch('/api/auth/code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      })
+      if (!res.ok) return setCodeStatus('error')
+      const d = await res.json()
+      setAccount(d.email)
+      setNotice('ok')
+      setCodeStatus('idle')
+      setShowFeedback(false)
+      download()
+    } catch {
+      setCodeStatus('error')
+    }
+  }
+
   const signOut = () => {
     fetch('/api/auth/me', { method: 'DELETE' }).catch(() => {})
     setAccount(null)
+    setNotice(null)
+    setSignInStatus('idle')
+    setCode('')
   }
 
   const submitFeedback = () => {
@@ -316,10 +354,18 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
         </div>
       )}
 
-      {status === 'done' && account && (
-        <p className="text-xs text-black/30 mt-2">
-          {labels.signedInAs} {account} ·{' '}
-          <button onClick={signOut} className="hover:text-black/50 transition-colors underline">{labels.signOut}</button>
+      {notice === 'ok' && account && (
+        <p className="text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-2.5 mt-3">{labels.signedInNotice}</p>
+      )}
+      {notice === 'expired' && !account && (
+        <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-4 py-2.5 mt-3">{labels.signInExpired}</p>
+      )}
+
+      {account && (
+        <p className="flex items-center gap-2 text-xs text-black/50 mt-3">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+          <span>{labels.signedInAs} {account}</span>
+          <button onClick={signOut} className="text-black/30 hover:text-black/60 transition-colors underline">{labels.signOut}</button>
         </p>
       )}
 
@@ -349,7 +395,31 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
           </button>
           <div className="mt-4 pt-4 border-t border-black/10">
             {signInStatus === 'sent' ? (
-              <p className="text-xs text-black/60">{labels.signInSent}</p>
+              <>
+                <p className="text-xs text-black/60 mb-2">{labels.signInSent}</p>
+                <form onSubmit={confirmCode} className="flex gap-3">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    required
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                    placeholder={labels.codePlaceholder}
+                    className="flex-1 px-4 py-2 text-sm font-mono tracking-widest bg-white border border-black/10 text-black placeholder:text-black/30 placeholder:tracking-normal placeholder:font-sans rounded-lg focus:outline-none focus:border-black/30"
+                    autoFocus
+                  />
+                  <button
+                    type="submit"
+                    disabled={codeStatus === 'checking' || code.length !== 6}
+                    className="px-4 py-2 text-sm font-medium text-black/70 border border-black/15 rounded-lg hover:border-black/30 transition-colors shrink-0 disabled:opacity-50"
+                  >
+                    {codeStatus === 'checking' ? '...' : labels.codeButton}
+                  </button>
+                </form>
+                {codeStatus === 'error' && <p className="text-xs text-red-400 mt-2">{labels.codeError}</p>}
+              </>
             ) : (
               <>
                 <p className="text-xs text-black/40 mb-2">
