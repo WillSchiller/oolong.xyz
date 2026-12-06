@@ -4,7 +4,6 @@ import { useState, useCallback, useRef, useEffect } from 'react'
 import { Upload, Check, Loader2, AlertTriangle } from 'lucide-react'
 import { parseStdf, downloadCsv, isTestDataFile, stripTestDataExt, TEST_FILE_ACCEPT, type ParseResult, type ProgressInfo } from '@/lib/stdf'
 import { saveSession } from '@/lib/db'
-import { S3Picker } from './S3Picker'
 
 interface DropZoneProps {
   locale?: string
@@ -275,7 +274,6 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
               <button onClick={() => folderRef.current?.click()} className="px-4 py-2 text-sm font-medium text-black/70 border border-black/15 rounded-lg hover:border-black/30 transition-colors">
                 Folder
               </button>
-              <S3Picker multiple onFile={(f) => handleFiles([f])} onFiles={(fs) => handleFiles(fs)} />
             </div>
             <p className="text-xs text-black/30 font-mono tracking-wide mt-4">{labels.formats}</p>
           </>

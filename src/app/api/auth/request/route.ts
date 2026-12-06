@@ -68,17 +68,20 @@ export async function POST(req: Request) {
     const challenge = issueChallenge(email, contact)
 
     const resend = new Resend(process.env.RESEND_API_KEY)
-    const { error } = await resend.emails.send({
-      from: process.env.AUTH_FROM || 'Oolong <login@oolong.finance>',
-      to: email,
-      subject: t.subject,
-      html: `
-        <p>${t.body}</p>
-        <p><a href="${link}" style="display:inline-block;padding:10px 20px;background:#000;color:#fff;text-decoration:none;border-radius:8px">${t.button}</a></p>
-        <p>${t.code} <strong style="font-size:18px;letter-spacing:2px">${challenge.code}</strong></p>
-        <p style="color:#666;font-size:13px">${t.note}</p>
-      `,
-    })
+    const html = `
+      <p>${t.body}</p>
+      <p><a href="${link}" style="display:inline-block;padding:10px 20px;background:#000;color:#fff;text-decoration:none;border-radius:8px">${t.button}</a></p>
+      <p>${t.code} <strong style="font-size:18px;letter-spacing:2px">${challenge.code}</strong></p>
+      <p style="color:#666;font-size:13px">${t.note}</p>
+    `
+    // oolong.xyz first; oolong.finance covers the gap until the oolong.xyz domain is verified in Resend
+    const senders = [process.env.AUTH_FROM, 'Oolong <login@oolong.xyz>', 'Oolong <login@oolong.finance>'].filter(Boolean) as string[]
+    let error: unknown = null
+    for (const from of senders) {
+      const result = await resend.emails.send({ from, to: email, subject: t.subject, html })
+      error = result.error
+      if (!error) break
+    }
     if (error) {
       console.error('auth request error:', error)
       return NextResponse.json({ error: 'Failed' }, { status: 500 })

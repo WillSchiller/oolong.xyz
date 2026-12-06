@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { Upload, Loader2, Check } from 'lucide-react'
 import { parseStdf, isTestDataFile, TEST_FILE_ACCEPT, type ParseResult } from '@/lib/stdf'
 import { Dashboard } from '@/components/charts/Dashboard'
-import { S3Picker } from '@/components/converter/S3Picker'
 
 interface ParsedFile {
   file: File
@@ -130,7 +129,6 @@ export default function ComparePage() {
                 <button onClick={() => folderRef.current?.click()} className="px-4 py-2 text-sm border border-gray-200 rounded-lg hover:border-gray-300 transition-colors">
                   Folder
                 </button>
-                <S3Picker multiple onFile={() => {}} onFiles={(fs) => handleIncoming(fs)} />
               </div>
             </>
           )}
