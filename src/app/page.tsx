@@ -5,39 +5,13 @@ import Link from 'next/link'
 import { Shield, Code2, Lock, FileCode, ChevronDown, Globe, Database, FileSpreadsheet, BarChart3, Users, ClipboardCheck, Table2 } from 'lucide-react'
 import { DropZone } from '@/components/converter/DropZone'
 import { JsonLd } from '@/components/JsonLd'
+import { dropLabels } from '@/lib/labels-en'
 import { WaitlistForm } from '@/components/converter/WaitlistForm'
 import { Dashboard } from '@/components/charts/Dashboard'
 import { BatchTriage } from '@/components/charts/BatchTriage'
 import { RecentSessions } from '@/components/converter/RecentSessions'
 import type { ParseResult } from '@/lib/stdf'
 
-const dropLabels = {
-  dropTitle: 'Drop your STDF file here',
-  dropSubtitle: 'or click to browse',
-  formats: 'STDF V4  ·  ATDF  ·  .stdf  ·  .std  ·  .atd  ·  .gz',
-  parsing: 'Parsing...',
-  recordsFound: 'records found',
-  downloadCsv: 'Download CSV',
-  dropAnother: 'Convert another',
-  feedbackTitle: 'What would make this more useful for you?',
-  feedbackSubtitle: 'This tool is 100% free. Your input helps us build what engineers actually need.',
-  feedbackPlaceholder: 'e.g. wafer maps, yield charts, ATDF support...',
-  feedbackDownload: 'Download CSV',
-  signInPrompt: 'Or sign in with your email to skip this question.',
-  signInPlaceholder: 'Email',
-  signInButton: 'Send sign-in link',
-  signInSent: 'Check your inbox. Enter the 6-digit code from the email here, or open the link in this browser.',
-  signInError: 'Could not send the link. Try again.',
-  signedInAs: 'Signed in as',
-  signOut: 'Sign out',
-  privacy: 'Privacy',
-  contactConsent: 'You can email me about this tool.',
-  codePlaceholder: '6-digit code',
-  codeButton: 'Confirm',
-  codeError: 'That code is wrong or expired.',
-  signedInNotice: 'You are signed in. Downloads now skip the feedback question.',
-  signInExpired: 'That sign-in link has expired. Ask for a new one when you next download.',
-}
 
 const features = [
   { icon: Code2, title: 'Client-Side WASM', desc: 'All parsing happens in WebAssembly inside your browser. No file data ever touches a server.' },
@@ -313,6 +287,7 @@ export default function Home() {
           </div>
           <div className="text-sm text-white/60">The Most Private STDF Converter Ever Built</div>
           <div className="flex items-center gap-4">
+            <Link href="/stdf-to-excel" className="text-sm text-white/60 hover:text-white transition-colors">STDF to Excel</Link>
             <Link href="/privacy" className="text-sm text-white/60 hover:text-white transition-colors">Privacy</Link>
             <Link href="/vi" className="text-sm text-white/60 hover:text-white transition-colors">Tiếng Việt</Link>
             <Link href="/zh-tw" className="text-sm text-white/60 hover:text-white transition-colors">繁體中文</Link>
