@@ -4,6 +4,7 @@ import { useState, useRef } from 'react'
 import Link from 'next/link'
 import { Shield, Code2, Lock, FileCode, ChevronDown, Database, FileSpreadsheet, BarChart3, Users, ClipboardCheck, Table2 } from 'lucide-react'
 import { DropZone } from '@/components/converter/DropZone'
+import { JsonLd } from '@/components/JsonLd'
 import { WaitlistForm } from '@/components/converter/WaitlistForm'
 import { Dashboard } from '@/components/charts/Dashboard'
 import { BatchTriage } from '@/components/charts/BatchTriage'
@@ -89,6 +90,7 @@ export default function KoPage() {
 
   return (
     <div className="min-h-screen bg-white text-gray-900" lang="ko">
+      <JsonLd url="https://oolong.xyz/ko" lang="ko" description="반도체 테스트 데이터를 위한 무료 STDF CSV 변환기. 파일은 브라우저에서 분석되며 업로드되지 않습니다." faqs={faqs} />
       <nav className="fixed top-0 left-0 right-0 z-50 bg-black border-b border-white/10">
         <div className="w-full px-6 sm:px-8 lg:px-12 h-14 flex items-center justify-between max-w-6xl mx-auto">
           <div className="flex items-center gap-3">
