@@ -4,6 +4,7 @@ import { useState, useRef } from 'react'
 import Link from 'next/link'
 import { Shield, Code2, Lock, FileCode, ChevronDown, Database, FileSpreadsheet, BarChart3, Users, ClipboardCheck, Table2 } from 'lucide-react'
 import { DropZone } from '@/components/converter/DropZone'
+import { NavAccount } from '@/components/NavAccount'
 import { JsonLd } from '@/components/JsonLd'
 import { WaitlistForm } from '@/components/converter/WaitlistForm'
 import { Dashboard } from '@/components/charts/Dashboard'
@@ -113,6 +114,7 @@ export default function KoPage() {
             <Link href="/vi" className="text-xs text-white/40 hover:text-white transition-colors">VI</Link>
             <Link href="/zh-tw" className="text-xs text-white/40 hover:text-white transition-colors">繁中</Link>
             <a href="https://github.com/WillSchiller/oolong.xyz" target="_blank" rel="noopener noreferrer" className="text-xs text-white/40 hover:text-white transition-colors">GitHub</a>
+            <NavAccount signIn={dropLabels.signIn} signOut={dropLabels.signOut} />
           </div>
         </div>
       </nav>

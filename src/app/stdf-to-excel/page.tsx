@@ -14,7 +14,9 @@ const fixedColumns = [
   ['PART_ID', 'The part number the tester assigned to the device.'],
   ['X_COORD, Y_COORD', 'Die position on the wafer. -32768 means the tester recorded no position.'],
   ['HARD_BIN', 'The physical bin the handler or prober sorted the device into.'],
-  ['SOFT_BIN', 'The bin the test program assigned, which names the failure.'],
+  ['HARD_BIN_NAME', 'The name the file gives that hard bin. Empty when the file gives none.'],
+  ['SOFT_BIN', 'The bin the test program assigned, which identifies the failure.'],
+  ['SOFT_BIN_NAME', 'The name the test program gives that soft bin, such as VddCont_fail.'],
   ['PASS_FAIL', 'P or F, taken from the part result record.'],
   ['SITE_NUM', 'The test site that measured the device.'],
   ['TEST_TIME_MS', 'Test time for the device in milliseconds.'],
@@ -47,7 +49,7 @@ export default function StdfToExcelPage() {
           The first file in our demo lot holds 14,920 STDF records, which describe 4 devices and the 1,472
           tests defined for them. STDF stores those records in a binary format designed for testers, so
           Excel cannot open the file. We convert it to a CSV table with one row per device and one column
-          per test, which Excel opens directly. For the demo file that table is 8 rows by 1,482 columns.
+          per test, which Excel opens directly. For the demo file that table is 8 rows by 1,484 columns.
         </p>
         <p className={p}>
           The rest of this page documents the table, then covers what Excel does to it on import and how to
@@ -65,7 +67,7 @@ export default function StdfToExcelPage() {
 
         <h2 className={h2}>How we lay out the table</h2>
         <p className={p}>
-          The table has two kinds of column. The first ten identify the device and record its outcome, and
+          The table has two kinds of column. The first twelve identify the device and record its outcome, and
           each remaining column holds the result of one test.
         </p>
 
@@ -118,7 +120,7 @@ export default function StdfToExcelPage() {
           </table>
         </div>
         <p className="text-xs text-black/40 mb-4">
-          The demo file, showing 7 of its 10 device columns and 1 of its 1,472 test columns.
+          The demo file, showing 7 of its 12 device columns and 1 of its 1,472 test columns.
         </p>
 
         <h3 className={h3}>Empty cells</h3>
@@ -147,7 +149,7 @@ export default function StdfToExcelPage() {
         <h3 className={h3}>Sheet limits</h3>
         <p className={p}>
           A worksheet has 1,048,576 rows and 16,384 columns. Wide test programs approach the column limit
-          long before large lots approach the row limit: the demo file already uses 1,482 columns for 4
+          long before large lots approach the row limit: the demo file already uses 1,484 columns for 4
           devices. A file with more than 16,374 tests or roughly one million devices does not fit in one
           sheet, and Excel loads only the part that does.
         </p>
@@ -179,7 +181,8 @@ export default function StdfToExcelPage() {
         </p>
         <p className={p}>
           <span className={code}>SOFT_BIN</span> separates the failures by cause: the two failing devices
-          in the demo file have soft bins 105 and 803. Adding <span className={code}>SITE_NUM</span> as a
+          in the demo file have soft bins 105 and 803, which <span className={code}>SOFT_BIN_NAME</span>{' '}
+          labels VddCont_fail and POC. Adding <span className={code}>SITE_NUM</span> as a
           column field breaks the same counts down by test site.
         </p>
 

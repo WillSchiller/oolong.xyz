@@ -109,6 +109,8 @@ fn handle_record(line: &[u8], state: &mut ParserState) {
                 !get(6).contains('N'),
             );
         }
+        "HBR" => record_bin_name(&mut state.hbin_names, int(get(2)) as u16, get(5)),
+        "SBR" => record_bin_name(&mut state.sbin_names, int(get(2)) as u16, get(5)),
         "FTR" => record_ftr(state, int(get(0)) as u32, int(get(2)) as u8, get(3) != "F"),
         "PRR" => {
             let coord = |s: &str| s.trim().parse::<i16>().unwrap_or(MISSING_COORD);
@@ -157,6 +159,10 @@ FTR:300|1|2|F
 PRR:1|1|D1|5|P|1|1|-3|7|||12.5
 PRR:1|2|D2|5|F|5|42|4|-2
 WRR:1|8:05:00 1-JAN-2024|2|W07
+HBR:1|1|5|1|F|
+HBR:||5|1|F|LEAK
+SBR:||42|1|F|Vdd, high
+SBR:||1|1|P|PASS
 ";
 
     fn csv_rows(r: &ParseResult) -> Vec<Vec<String>> {
@@ -174,14 +180,14 @@ WRR:1|8:05:00 1-JAN-2024|2|W07
 
         let rows = csv_rows(&r);
         assert_eq!(rows[0], vec![
-            "LOT_ID","WAFER_ID","PART_ID","X_COORD","Y_COORD","HARD_BIN","SOFT_BIN","PASS_FAIL","SITE_NUM","TEST_TIME_MS",
+            "LOT_ID","WAFER_ID","PART_ID","X_COORD","Y_COORD","HARD_BIN","HARD_BIN_NAME","SOFT_BIN","SOFT_BIN_NAME","PASS_FAIL","SITE_NUM","TEST_TIME_MS",
             "Vdd leak","Vout","FTR_300","Rds_0","Rds_1","Rds_2",
         ].iter().map(|s| s.to_string()).collect::<Vec<_>>());
-        assert_eq!(rows[1][9..12], ["UNITS","mA","V"]);
-        assert_eq!(rows[2][9..12], ["LO_LIMIT","0.5","3"]);
-        assert_eq!(rows[3][9..12], ["HI_LIMIT","2","3.6"]);
-        assert_eq!(rows[4], ["LOT42","W07","D1","-3","7","1","1","P","1","12.500","1.25","3.3","","1.5","2.5","3.5"]);
-        assert_eq!(rows[5], ["LOT42","W07","D2","4","-2","5","42","F","2","0.000","2.75","","","1","2","3"]);
+        assert_eq!(rows[1][11..14], ["UNITS","mA","V"]);
+        assert_eq!(rows[2][11..14], ["LO_LIMIT","0.5","3"]);
+        assert_eq!(rows[3][11..14], ["HI_LIMIT","2","3.6"]);
+        assert_eq!(rows[4], ["LOT42","W07","D1","-3","7","1","","1","PASS","P","1","12.500","1.25","3.3","","1.5","2.5","3.5"]);
+        assert_eq!(r.csv.lines().nth(5).unwrap(), "LOT42,W07,D2,4,-2,5,LEAK,42,\"Vdd, high\",F,2,0.000,2.75,,,1,2,3");
     }
 
     #[test]
@@ -195,7 +201,7 @@ WRR:1|8:05:00 1-JAN-2024|2|W07
         let r = do_parse(b"FAR:A~4~2\r\nMIR:LOTZ~P~J\r\nPIR:1~1\r\nPTR:1~1~1~5.5~P~~T1\r\nPRR:1~1~D~1~P~1~1~0~0\r\n");
         assert_eq!(r.lot_id, "LOTZ");
         assert_eq!(r.device_count, 1);
-        assert_eq!(csv_rows(&r)[1][10], "5.5");
+        assert_eq!(csv_rows(&r)[1][12], "5.5");
     }
 
     #[test]
@@ -239,7 +245,7 @@ WRR:1|8:05:00 1-JAN-2024|2|W07
         assert_eq!(a.device_count, s.device_count);
         assert_eq!(a.pass_count, s.pass_count);
         let drop_time = |csv: &str| csv.lines()
-            .map(|l| l.split(',').enumerate().filter(|(i, _)| *i != 9).map(|(_, c)| c).collect::<Vec<_>>().join(","))
+            .map(|l| l.split(',').enumerate().filter(|(i, _)| *i != 11).map(|(_, c)| c).collect::<Vec<_>>().join(","))
             .collect::<Vec<_>>();
         assert_eq!(drop_time(&a.csv), drop_time(&s.csv));
     }
@@ -250,6 +256,6 @@ WRR:1|8:05:00 1-JAN-2024|2|W07
         assert_eq!(r.lot_id, "A3002B");
         assert_eq!(r.device_count, 1);
         let row = r.csv.lines().nth(4).unwrap();
-        assert_eq!(row, "A3002B,W01,13,-2,7,0,17,F,1,644.000,,");
+        assert_eq!(row, "A3002B,W01,13,-2,7,0,,17,,F,1,644.000,,");
     }
 }

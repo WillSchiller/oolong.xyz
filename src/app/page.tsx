@@ -4,6 +4,7 @@ import { useState, useRef } from 'react'
 import Link from 'next/link'
 import { Shield, Code2, Lock, FileCode, ChevronDown, Globe, Database, FileSpreadsheet, BarChart3, Users, ClipboardCheck, Table2 } from 'lucide-react'
 import { DropZone } from '@/components/converter/DropZone'
+import { NavAccount } from '@/components/NavAccount'
 import { JsonLd } from '@/components/JsonLd'
 import { dropLabels } from '@/lib/labels-en'
 import { WaitlistForm } from '@/components/converter/WaitlistForm'
@@ -86,6 +87,7 @@ export default function Home() {
             <Link href="/zh-tw" className="text-xs text-white/40 hover:text-white transition-colors">繁中</Link>
             <Link href="/ko" className="text-xs text-white/40 hover:text-white transition-colors">한국어</Link>
             <a href="https://github.com/WillSchiller/oolong.xyz" target="_blank" rel="noopener noreferrer" className="text-xs text-white/40 hover:text-white transition-colors">GitHub</a>
+            <NavAccount signIn={dropLabels.signIn} signOut={dropLabels.signOut} />
           </div>
         </div>
       </nav>

@@ -31,6 +31,8 @@ struct ParserState {
     test_units: BTreeMap<u32, String>,
     test_lo_limit: BTreeMap<u32, f32>,
     test_hi_limit: BTreeMap<u32, f32>,
+    hbin_names: BTreeMap<u16, String>,
+    sbin_names: BTreeMap<u16, String>,
     record_count: usize,
     warnings: Vec<String>,
     buffer: Vec<u8>,
@@ -381,6 +383,25 @@ fn record_prr(state: &mut ParserState, site_num: u8, part_id: String, pass: bool
     });
 }
 
+fn parse_bin_name(cursor: &mut Cursor, rec_end: usize) -> Option<(u16, String)> {
+    let _head_num = cursor.u8()?;
+    let _site_num = cursor.u8()?;
+    let bin_num = cursor.u16()?;
+    let _bin_cnt = cursor.u32()?;
+    if cursor.pos >= rec_end { return None; }
+    let _bin_pf = cursor.u8()?;
+    if cursor.pos >= rec_end { return None; }
+    Some((bin_num, cursor.stdf_string()?))
+}
+
+// HBR and SBR repeat per site and the per-site copies can lack the name, so keep the first non-empty one
+fn record_bin_name(names: &mut BTreeMap<u16, String>, bin_num: u16, name: &str) {
+    let name = name.trim();
+    if !name.is_empty() {
+        names.entry(bin_num).or_insert_with(|| name.to_string());
+    }
+}
+
 fn decompress_gzip(data: &[u8]) -> Result<Vec<u8>, String> {
     let mut decoder = flate2::read::GzDecoder::new(data);
     let mut out = Vec::new();
@@ -426,6 +447,8 @@ fn process_records(data: &[u8], state: &mut ParserState) -> usize {
             (15, 15) => parse_mpr(&mut cursor, state, rec_end),
             (15, 20) => parse_ftr(&mut cursor, state, rec_end),
             (5, 20) => parse_prr(&mut cursor, state, rec_end),
+            (1, 40) => if let Some((n, name)) = parse_bin_name(&mut cursor, rec_end) { record_bin_name(&mut state.hbin_names, n, &name) },
+            (1, 50) => if let Some((n, name)) = parse_bin_name(&mut cursor, rec_end) { record_bin_name(&mut state.sbin_names, n, &name) },
             _ => {}
         }
 
@@ -453,7 +476,7 @@ fn generate_csv(state: &ParserState) -> String {
 
     let mut csv = String::with_capacity(state.rows.len() * 200);
 
-    csv.push_str("LOT_ID,WAFER_ID,PART_ID,X_COORD,Y_COORD,HARD_BIN,SOFT_BIN,PASS_FAIL,SITE_NUM,TEST_TIME_MS");
+    csv.push_str("LOT_ID,WAFER_ID,PART_ID,X_COORD,Y_COORD,HARD_BIN,HARD_BIN_NAME,SOFT_BIN,SOFT_BIN_NAME,PASS_FAIL,SITE_NUM,TEST_TIME_MS");
     for tn in &test_nums {
         let name = state.all_test_names.get(tn).unwrap();
         csv.push(',');
@@ -470,7 +493,7 @@ fn generate_csv(state: &ParserState) -> String {
     // Units row
     let has_units = test_nums.iter().any(|tn| state.test_units.contains_key(tn));
     if has_units {
-        csv.push_str(",,,,,,,,,UNITS");
+        csv.push_str(",,,,,,,,,,,UNITS");
         for tn in &test_nums {
             csv.push(',');
             if let Some(u) = state.test_units.get(tn) { csv.push_str(&escape_csv(u)); }
@@ -481,7 +504,7 @@ fn generate_csv(state: &ParserState) -> String {
     // LO_LIMIT row
     let has_lo = test_nums.iter().any(|tn| state.test_lo_limit.contains_key(tn));
     if has_lo {
-        csv.push_str(",,,,,,,,,LO_LIMIT");
+        csv.push_str(",,,,,,,,,,,LO_LIMIT");
         for tn in &test_nums {
             csv.push(',');
             if let Some(lo) = state.test_lo_limit.get(tn) { csv.push_str(&format!("{}", lo)); }
@@ -492,7 +515,7 @@ fn generate_csv(state: &ParserState) -> String {
     // HI_LIMIT row
     let has_hi = test_nums.iter().any(|tn| state.test_hi_limit.contains_key(tn));
     if has_hi {
-        csv.push_str(",,,,,,,,,HI_LIMIT");
+        csv.push_str(",,,,,,,,,,,HI_LIMIT");
         for tn in &test_nums {
             csv.push(',');
             if let Some(hi) = state.test_hi_limit.get(tn) { csv.push_str(&format!("{}", hi)); }
@@ -513,7 +536,11 @@ fn generate_csv(state: &ParserState) -> String {
         csv.push(',');
         csv.push_str(&row.hard_bin.to_string());
         csv.push(',');
+        if let Some(name) = state.hbin_names.get(&row.hard_bin) { csv.push_str(&escape_csv(name)); }
+        csv.push(',');
         csv.push_str(&row.soft_bin.to_string());
+        csv.push(',');
+        if let Some(name) = state.sbin_names.get(&row.soft_bin) { csv.push_str(&escape_csv(name)); }
         csv.push(',');
         csv.push_str(&row.pass_fail);
         csv.push(',');
@@ -733,6 +760,19 @@ mod tests {
     }
 
     #[test]
+    fn test_bin_names_from_hbr_sbr() {
+        let r = run_file("../public/demo/wafer_01.stdf");
+        let lines: Vec<&str> = r.csv.lines().collect();
+        assert!(lines[0].starts_with("LOT_ID,WAFER_ID,PART_ID,X_COORD,Y_COORD,HARD_BIN,HARD_BIN_NAME,SOFT_BIN,SOFT_BIN_NAME,PASS_FAIL,"));
+        let bins: Vec<String> = lines[4..].iter()
+            .map(|l| l.split(',').skip(5).take(4).collect::<Vec<_>>().join(","))
+            .collect();
+        assert_eq!(bins.iter().filter(|b| *b == "1,,1,PASS").count(), 2);
+        assert!(bins.contains(&"2,,105,VddCont_fail".to_string()));
+        assert!(bins.contains(&"3,SCAN,803,POC".to_string()));
+    }
+
+    #[test]
     fn test_lot2() {
         let r = run_file("../test-data/lot2.stdf");
         assert!(r.success);
@@ -807,7 +847,7 @@ mod tests {
         assert!(r.pass_count >= 398);
         // Verify multiple sites present in CSV
         let sites: std::collections::HashSet<String> = r.csv.lines().skip(1)
-            .filter_map(|line| line.split(',').nth(8).map(String::from))
+            .filter_map(|line| line.split(',').nth(10).map(String::from))
             .collect();
         assert!(sites.len() > 1, "should have multiple sites, got {:?}", sites);
         println!("rabbi multi-site: {} devices, sites={:?}", r.device_count, sites);
@@ -817,7 +857,7 @@ mod tests {
     fn test_time_is_integer_ms() {
         let r = run_file("../test-data/rabbi.stdf");
         let times: Vec<f32> = r.csv.lines().skip(1)
-            .filter_map(|l| l.split(',').nth(9)?.parse().ok())
+            .filter_map(|l| l.split(',').nth(11)?.parse().ok())
             .collect();
         assert_eq!(times.len(), 400);
         assert!(times.iter().all(|&t| (2749.0..=2879.0).contains(&t)), "rabbi PRR TEST_T should be 2749..2879 ms");

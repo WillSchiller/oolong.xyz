@@ -32,7 +32,7 @@ Stats are printed to stderr. CSV goes to stdout.
 One row per device. Columns:
 
 ```
-LOT_ID, WAFER_ID, PART_ID, X_COORD, Y_COORD, HARD_BIN, SOFT_BIN, PASS_FAIL, SITE_NUM, TEST_TIME_MS, [parametric test columns...]
+LOT_ID, WAFER_ID, PART_ID, X_COORD, Y_COORD, HARD_BIN, HARD_BIN_NAME, SOFT_BIN, SOFT_BIN_NAME, PASS_FAIL, SITE_NUM, TEST_TIME_MS, [parametric test columns...]
 ```
 
 - `PASS_FAIL`: P or F

@@ -59,6 +59,7 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
   const [notice, setNotice] = useState<'ok' | 'expired' | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const folderRef = useRef<HTMLInputElement>(null)
+  const signInRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const check = () => {
@@ -75,8 +76,30 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
       window.history.replaceState(null, '', window.location.pathname)
     }
     // the sign-in link opens in another tab, so re-check when this one regains focus
+    const onAccount = (e: Event) => {
+      const email = (e as CustomEvent<string | null>).detail
+      setAccount(email)
+      if (!email) {
+        setNotice(null)
+        setSignInStatus('idle')
+        setCode('')
+      }
+    }
+    const onSignIn = () => {
+      setShowSignIn(true)
+      setTimeout(() => {
+        signInRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        signInRef.current?.querySelector('input')?.focus()
+      }, 50)
+    }
     window.addEventListener('focus', check)
-    return () => window.removeEventListener('focus', check)
+    window.addEventListener('oolong:account', onAccount)
+    window.addEventListener('oolong:signin', onSignIn)
+    return () => {
+      window.removeEventListener('focus', check)
+      window.removeEventListener('oolong:account', onAccount)
+      window.removeEventListener('oolong:signin', onSignIn)
+    }
   }, [])
 
   const handleFiles = useCallback(async (incomingFiles: File[]) => {
@@ -180,6 +203,7 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
       if (!res.ok) return setCodeStatus('error')
       const d = await res.json()
       setAccount(d.email)
+      window.dispatchEvent(new CustomEvent('oolong:account', { detail: d.email }))
       setNotice('ok')
       setCodeStatus('idle')
       setShowFeedback(false)
@@ -192,10 +216,7 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
 
   const signOut = () => {
     fetch('/api/auth/me', { method: 'DELETE' }).catch(() => {})
-    setAccount(null)
-    setNotice(null)
-    setSignInStatus('idle')
-    setCode('')
+    window.dispatchEvent(new CustomEvent('oolong:account', { detail: null }))
   }
 
   const canSubmit = feedback.trim().length >= 3
@@ -250,7 +271,7 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
       </>
     ) : (
       <>
-        <p className="text-xs text-black/40 mb-2">
+        <p className="text-sm text-black/70 mb-2">
           {prompt}{' '}
           <a href="/privacy" target="_blank" className="underline hover:text-black/60 transition-colors">{labels.privacy}</a>
         </p>
@@ -426,20 +447,16 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
       )}
 
       {account && (
-        <p className="flex items-center gap-2 text-xs text-black/50 mt-3">
+        <p className="flex items-center gap-2 text-sm text-black/80 mt-3">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
           <span>{labels.signedInAs} {account}</span>
-          <button onClick={signOut} className="text-black/30 hover:text-black/60 transition-colors underline">{labels.signOut}</button>
+          <button onClick={signOut} className="text-black/60 hover:text-black transition-colors underline">{labels.signOut}</button>
         </p>
       )}
 
-      {!account && !showFeedback && (showSignIn ? (
-        <div className="mt-4 p-5 bg-black/5 rounded-xl">{signInBlock(labels.signInStandalone)}</div>
-      ) : (
-        <p className="text-xs text-black/50 mt-3">
-          <button onClick={() => setShowSignIn(true)} className="underline hover:text-black transition-colors">{labels.signIn}</button>
-        </p>
-      ))}
+      {!account && !showFeedback && showSignIn && (
+        <div ref={signInRef} className="mt-4 p-5 bg-black/5 rounded-xl">{signInBlock(labels.signInStandalone)}</div>
+      )}
 
       {showFeedback && !account && (
         <div className="mt-4 p-5 bg-black/5 rounded-xl">
