@@ -19,9 +19,10 @@ const sections: { title: string; items: string[] }[] = [
   {
     title: 'Sign-in',
     items: [
-      'If you sign in, we use your email address to send you one sign-in link.',
+      'If you sign in, we use your email address to send you one sign-in email. It holds a link and a 6-digit code.',
       'Unless you tick the box described below, we do not keep your email address. Our email provider keeps a delivery log of the message.',
-      'After you sign in, one cookie (oolong_session) holds your email address in signed form for up to one year. It keeps you signed in on that browser. Sign out deletes it.',
+      'While you wait for that email, one cookie (oolong_challenge) holds your email address in signed form for 15 minutes. It lets you type the code on the page.',
+      'After you sign in, a second cookie (oolong_session) holds your email address in signed form for up to one year. It keeps you signed in on that browser. Sign out deletes it.',
       'If you tick "You can email me about this tool", we receive your email address and page language, and we may write to you about the tool. Tell us to stop at any time.',
       'If you do not tick it, we do not use your sign-in email to contact you.',
     ],

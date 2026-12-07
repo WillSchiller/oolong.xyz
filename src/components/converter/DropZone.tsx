@@ -59,7 +59,7 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
   const [notice, setNotice] = useState<'ok' | 'expired' | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const folderRef = useRef<HTMLInputElement>(null)
-  const signInRef = useRef<HTMLDivElement>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const check = () => {
@@ -88,8 +88,9 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
     const onSignIn = () => {
       setShowSignIn(true)
       setTimeout(() => {
-        signInRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-        signInRef.current?.querySelector('input')?.focus()
+        const field = rootRef.current?.querySelector<HTMLInputElement>('input[type=email], input[inputmode=numeric]')
+        field?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        field?.focus()
       }, 50)
     }
     window.addEventListener('focus', check)
@@ -301,7 +302,7 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
     )
 
   return (
-    <div>
+    <div ref={rootRef}>
       <div
         onDragOver={(e) => { e.preventDefault(); setIsDragging(true) }}
         onDragLeave={() => setIsDragging(false)}
@@ -455,7 +456,7 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
       )}
 
       {!account && !showFeedback && showSignIn && (
-        <div ref={signInRef} className="mt-4 p-5 bg-black/5 rounded-xl">{signInBlock(labels.signInStandalone)}</div>
+        <div className="mt-4 p-5 bg-black/5 rounded-xl">{signInBlock(labels.signInStandalone)}</div>
       )}
 
       {showFeedback && !account && (
