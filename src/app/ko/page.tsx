@@ -46,6 +46,8 @@ const dropLabels = {
   signInError: '링크를 보내지 못했습니다. 다시 시도해 주세요.',
   signedInAs: '로그인:',
   signOut: '로그아웃',
+  signIn: '로그인',
+  signInStandalone: '이메일로 로그인하면 피드백 질문 없이 다운로드할 수 있습니다.',
   privacy: '개인정보 처리방침',
   contactConsent: 'Oolong이 이 도구에 관해 저에게 이메일을 보내도 됩니다.',
   codePlaceholder: '6자리 코드',

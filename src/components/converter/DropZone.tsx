@@ -27,6 +27,8 @@ interface DropZoneProps {
     signInError: string
     signedInAs: string
     signOut: string
+    signIn: string
+    signInStandalone: string
     privacy: string
     contactConsent: string
     codePlaceholder: string
@@ -53,6 +55,7 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
   const [contactOk, setContactOk] = useState(false)
   const [code, setCode] = useState('')
   const [codeStatus, setCodeStatus] = useState<'idle' | 'checking' | 'error'>('idle')
+  const [showSignIn, setShowSignIn] = useState(false)
   const [notice, setNotice] = useState<'ok' | 'expired' | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const folderRef = useRef<HTMLInputElement>(null)
@@ -180,6 +183,7 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
       setNotice('ok')
       setCodeStatus('idle')
       setShowFeedback(false)
+      setShowSignIn(false)
       download()
     } catch {
       setCodeStatus('error')
@@ -216,6 +220,64 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
     setResults([])
     setErrorMsg('')
   }
+
+  const signInBlock = (prompt: string) =>
+    signInStatus === 'sent' ? (
+      <>
+        <p className="text-xs text-black/60 mb-2">{labels.signInSent}</p>
+        <form onSubmit={confirmCode} className="flex gap-3">
+          <input
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            required
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+            placeholder={labels.codePlaceholder}
+            className="flex-1 px-4 py-2 text-sm font-mono tracking-widest bg-white border border-black/10 text-black placeholder:text-black/30 placeholder:tracking-normal placeholder:font-sans rounded-lg focus:outline-none focus:border-black/30"
+            autoFocus
+          />
+          <button
+            type="submit"
+            disabled={codeStatus === 'checking' || code.length !== 6}
+            className="px-4 py-2 text-sm font-medium text-black/70 border border-black/15 rounded-lg hover:border-black/30 transition-colors shrink-0 disabled:opacity-50"
+          >
+            {codeStatus === 'checking' ? '...' : labels.codeButton}
+          </button>
+        </form>
+        {codeStatus === 'error' && <p className="text-xs text-red-400 mt-2">{labels.codeError}</p>}
+      </>
+    ) : (
+      <>
+        <p className="text-xs text-black/40 mb-2">
+          {prompt}{' '}
+          <a href="/privacy" target="_blank" className="underline hover:text-black/60 transition-colors">{labels.privacy}</a>
+        </p>
+        <form onSubmit={requestSignIn} className="flex gap-3">
+          <input
+            type="email"
+            required
+            value={signInEmail}
+            onChange={(e) => setSignInEmail(e.target.value)}
+            placeholder={labels.signInPlaceholder}
+            className="flex-1 px-4 py-2 text-sm bg-white border border-black/10 text-black placeholder:text-black/30 rounded-lg focus:outline-none focus:border-black/30"
+          />
+          <button
+            type="submit"
+            disabled={signInStatus === 'sending'}
+            className="px-4 py-2 text-sm font-medium text-black/70 border border-black/15 rounded-lg hover:border-black/30 transition-colors shrink-0 disabled:opacity-50"
+          >
+            {signInStatus === 'sending' ? '...' : labels.signInButton}
+          </button>
+        </form>
+        <label className="flex items-center gap-2 text-xs text-black/50 mt-2 cursor-pointer">
+          <input type="checkbox" checked={contactOk} onChange={(e) => setContactOk(e.target.checked)} />
+          {labels.contactConsent}
+        </label>
+        {signInStatus === 'error' && <p className="text-xs text-red-400 mt-2">{labels.signInError}</p>}
+      </>
+    )
 
   return (
     <div>
@@ -371,6 +433,14 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
         </p>
       )}
 
+      {!account && !showFeedback && (showSignIn ? (
+        <div className="mt-4 p-5 bg-black/5 rounded-xl">{signInBlock(labels.signInStandalone)}</div>
+      ) : (
+        <p className="text-xs text-black/50 mt-3">
+          <button onClick={() => setShowSignIn(true)} className="underline hover:text-black transition-colors">{labels.signIn}</button>
+        </p>
+      ))}
+
       {showFeedback && !account && (
         <div className="mt-4 p-5 bg-black/5 rounded-xl">
           <p className="text-sm font-medium text-black mb-1">{labels.feedbackTitle}</p>
@@ -394,62 +464,7 @@ export function DropZone({ labels, onComplete, locale = 'en' }: DropZoneProps) {
             </button>
           </div>
           <div className="mt-4 pt-4 border-t border-black/10">
-            {signInStatus === 'sent' ? (
-              <>
-                <p className="text-xs text-black/60 mb-2">{labels.signInSent}</p>
-                <form onSubmit={confirmCode} className="flex gap-3">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    maxLength={6}
-                    required
-                    value={code}
-                    onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                    placeholder={labels.codePlaceholder}
-                    className="flex-1 px-4 py-2 text-sm font-mono tracking-widest bg-white border border-black/10 text-black placeholder:text-black/30 placeholder:tracking-normal placeholder:font-sans rounded-lg focus:outline-none focus:border-black/30"
-                    autoFocus
-                  />
-                  <button
-                    type="submit"
-                    disabled={codeStatus === 'checking' || code.length !== 6}
-                    className="px-4 py-2 text-sm font-medium text-black/70 border border-black/15 rounded-lg hover:border-black/30 transition-colors shrink-0 disabled:opacity-50"
-                  >
-                    {codeStatus === 'checking' ? '...' : labels.codeButton}
-                  </button>
-                </form>
-                {codeStatus === 'error' && <p className="text-xs text-red-400 mt-2">{labels.codeError}</p>}
-              </>
-            ) : (
-              <>
-                <p className="text-xs text-black/40 mb-2">
-                  {labels.signInPrompt}{' '}
-                  <a href="/privacy" target="_blank" className="underline hover:text-black/60 transition-colors">{labels.privacy}</a>
-                </p>
-                <form onSubmit={requestSignIn} className="flex gap-3">
-                  <input
-                    type="email"
-                    required
-                    value={signInEmail}
-                    onChange={(e) => setSignInEmail(e.target.value)}
-                    placeholder={labels.signInPlaceholder}
-                    className="flex-1 px-4 py-2 text-sm bg-white border border-black/10 text-black placeholder:text-black/30 rounded-lg focus:outline-none focus:border-black/30"
-                  />
-                  <button
-                    type="submit"
-                    disabled={signInStatus === 'sending'}
-                    className="px-4 py-2 text-sm font-medium text-black/70 border border-black/15 rounded-lg hover:border-black/30 transition-colors shrink-0 disabled:opacity-50"
-                  >
-                    {signInStatus === 'sending' ? '...' : labels.signInButton}
-                  </button>
-                </form>
-                <label className="flex items-center gap-2 text-xs text-black/50 mt-2 cursor-pointer">
-                  <input type="checkbox" checked={contactOk} onChange={(e) => setContactOk(e.target.checked)} />
-                  {labels.contactConsent}
-                </label>
-                {signInStatus === 'error' && <p className="text-xs text-red-400 mt-2">{labels.signInError}</p>}
-              </>
-            )}
+            {signInBlock(labels.signInPrompt)}
           </div>
         </div>
       )}

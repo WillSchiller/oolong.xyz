@@ -17,6 +17,8 @@ export const dropLabels = {
   signInError: 'Could not send the link. Try again.',
   signedInAs: 'Signed in as',
   signOut: 'Sign out',
+  signIn: 'Sign in',
+  signInStandalone: 'Sign in with your email to download without the feedback question.',
   privacy: 'Privacy',
   contactConsent: 'You can email me about this tool.',
   codePlaceholder: '6-digit code',

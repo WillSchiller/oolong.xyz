@@ -46,6 +46,8 @@ const dropLabels = {
   signInError: '無法寄送連結，請再試一次。',
   signedInAs: '已登入：',
   signOut: '登出',
+  signIn: '登入',
+  signInStandalone: '使用 Email 登入，下載時即可略過意見問題。',
   privacy: '隱私權政策',
   contactConsent: '同意 Oolong 就此工具以 Email 與我聯絡。',
   codePlaceholder: '6 位數驗證碼',

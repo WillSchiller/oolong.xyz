@@ -46,6 +46,8 @@ const dropLabels = {
   signInError: 'Không gửi được liên kết. Vui lòng thử lại.',
   signedInAs: 'Đã đăng nhập:',
   signOut: 'Đăng xuất',
+  signIn: 'Đăng nhập',
+  signInStandalone: 'Đăng nhập bằng email để tải xuống mà không cần trả lời câu hỏi phản hồi.',
   privacy: 'Quyền riêng tư',
   contactConsent: 'Oolong có thể gửi email cho tôi về công cụ này.',
   codePlaceholder: 'Mã 6 số',
