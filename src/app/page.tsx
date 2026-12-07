@@ -81,12 +81,12 @@ export default function Home() {
               </span>
             </span>
           </div>
-          <div className="flex items-center gap-5">
-            <Link href="/compare" className="text-xs text-white/40 hover:text-white transition-colors">Compare</Link>
+          <div className="flex items-center gap-3 sm:gap-5">
+            <Link href="/compare" className="hidden sm:inline text-xs text-white/40 hover:text-white transition-colors">Compare</Link>
             <Link href="/vi" className="text-xs text-white/40 hover:text-white transition-colors">VI</Link>
             <Link href="/zh-tw" className="text-xs text-white/40 hover:text-white transition-colors">繁中</Link>
             <Link href="/ko" className="text-xs text-white/40 hover:text-white transition-colors">한국어</Link>
-            <a href="https://github.com/WillSchiller/oolong.xyz" target="_blank" rel="noopener noreferrer" className="text-xs text-white/40 hover:text-white transition-colors">GitHub</a>
+            <a href="https://github.com/WillSchiller/oolong.xyz" target="_blank" rel="noopener noreferrer" className="hidden sm:inline text-xs text-white/40 hover:text-white transition-colors">GitHub</a>
             <NavAccount signIn={dropLabels.signIn} signOut={dropLabels.signOut} />
           </div>
         </div>
